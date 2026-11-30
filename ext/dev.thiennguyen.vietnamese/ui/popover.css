@@ -36,9 +36,15 @@ html, body { margin: 0; background: transparent; overflow: hidden; }
 /* 12 points from every edge to what is drawn: the tiles at the sides and
    top, the footer's words at the bottom — its buttons' own 5 points of
    padding, the room their hover takes, are part of that 12, so the panel's
-   own padding gives the rest. */
+   own padding gives the rest.
+   As wide as its widest words ask, 320 points at least: a tile's name is
+   one line, and the panel grows to hold it whole rather than spill past
+   its right edge (popover.js's `fit` gives the panel this width). Centred
+   in the panel, so the part of a point the panel is rounded up by falls
+   half on each side. */
 .pop {
-  box-sizing: border-box; width: 320px; padding: 12px 12px 7px;
+  box-sizing: border-box; width: max-content; min-width: 320px; margin: 0 auto;
+  padding: 12px 12px 7px;
   user-select: none; -webkit-user-select: none; cursor: default;
 }
 /* Every control here draws itself; under `:where()`, as lumi.css's rules
@@ -47,7 +53,11 @@ html, body { margin: 0; background: transparent; overflow: hidden; }
 :where(.pop button):focus-visible { outline: 2px solid var(--pick); outline-offset: -2px; }
 .pop svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* Two columns of one width, the widest tile's: sized to its words while the
+   panel finds its width, then halves of the panel that no word can push
+   apart (`minmax(0, …)`) — a plain `1fr` grows a column to its longest
+   name and the tiles past the panel's right edge. */
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .tile {
   border-radius: 12px; background: var(--tile); box-shadow: 0 0 0 0.5px var(--tile-line) inset;
   padding: 10px;
@@ -63,6 +73,8 @@ button.tile:hover { background: var(--tile-up); }
 }
 .big[aria-checked="true"] .disc { background: var(--pick); color: #fff; }
 .say { flex: 1; min-width: 0; }
+/* The app's name can be any length: it is cut, and never widens the panel. */
+.big .say { width: 0; }
 .say b { display: block; font-size: 13.5px; font-weight: 600; }
 .say small { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 kbd {

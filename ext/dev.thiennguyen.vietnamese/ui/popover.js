@@ -173,14 +173,17 @@ pop.addEventListener("pointermove", (event) => {
 for (const done of ["pointerleave", "pointerdown"]) pop.addEventListener(done, untip);
 window.addEventListener("lumi:hidden", untip);
 
-// The panel at the height of what it shows: the words of either language
-// and a missing key change it a little.
-let fitted = 0;
+// The panel at the size of what it shows: the words of either language
+// and a missing key change it a little — Vietnamese's longest tile name
+// widens it past English's (popover.css's `.pop`).
+let fitted = "";
 function fit() {
-  const height = Math.ceil(pop.getBoundingClientRect().height);
-  if (!height || height === fitted) return;
-  fitted = height;
-  fetch("/__lumi__/size", { method: "POST", body: JSON.stringify({ width: 320, height }) }).catch(() => {});
+  const box = pop.getBoundingClientRect();
+  const width = Math.ceil(box.width);
+  const height = Math.ceil(box.height);
+  if (!width || !height || `${width}×${height}` === fitted) return;
+  fitted = `${width}×${height}`;
+  fetch("/__lumi__/size", { method: "POST", body: JSON.stringify({ width, height }) }).catch(() => {});
 }
 
 async function refresh() {
