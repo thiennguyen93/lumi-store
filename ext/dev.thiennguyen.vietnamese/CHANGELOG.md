@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.18] - 2026-12-04
+
+### Fixed
+
+- The popover under the V or E has the same margin on its right as on its left. "Viết hoa đầu câu" is wider than half the panel, so the tiles ran past the right edge; the panel is now as wide as its longest tile name, with two equal columns.
+- The example under **Capitalize sentences** in the popover reads “hi. Anh”.
+
 ## [0.1.17] - 2026-11-18
 
 ### Added
