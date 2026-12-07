@@ -307,6 +307,15 @@ class TextInput(unittest.TestCase):
         self.assertIn('set min-lumi-version to "1.103.0"', self.refusal('"menu"', 'min-lumi-version = "1.102.0"\nevents = ["interrupted"]'))
         publish.check_manifest("dev.you.thing", self.manifest('"menu"', 'min-lumi-version = "1.103.0"\nevents = ["interrupted"]'))
 
+    def test_disks_and_scans_need_their_words_and_their_floor(self):
+        self.assertIn("needs the volumes capability", self.refusal('"menu"', 'min-lumi-version = "1.106.0"\nevents = ["volumes-changed"]'))
+        self.assertIn("needs the file-index capability", self.refusal('"volumes"', 'min-lumi-version = "1.106.0"\nevents = ["scan"]'))
+        self.assertIn('set min-lumi-version to "1.106.0"', self.refusal('"volumes"', 'min-lumi-version = "1.105.0"'))
+        self.assertIn('set min-lumi-version to "1.106.0"', self.refusal('"file-index"', 'min-lumi-version = "1.105.0"\nevents = ["scan"]'))
+        publish.check_manifest("dev.you.thing", self.manifest('"volumes"', 'min-lumi-version = "1.106.0"\nevents = ["volumes-changed"]'))
+        # `file-index` brings `volumes`, as Lumi's parse puts it.
+        publish.check_manifest("dev.you.thing", self.manifest('"file-index"', 'min-lumi-version = "1.106.0"\nevents = ["volumes-changed", "scan"]'))
+
     def test_the_menu_bar_item_heading_needs_the_item(self):
         publish.check_manifest("dev.you.thing", self.manifest('"menu-bar-item"', "menu-bar-item-heading = false"))
         self.assertIn("needs the menu-bar-item capability", self.refusal('"menu"', "menu-bar-item-heading = false"))

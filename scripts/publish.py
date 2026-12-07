@@ -177,6 +177,11 @@ CAPABILITIES = {
     # playing audio, never what they play) — `microphone-use`'s twin, for
     # output.
     "audio-output-use",
+    # Lumi 1.106: the `volumes` interface and event (the Mac's disks, how full
+    # they are and their local snapshots — never a file on them), and
+    # `file-index` (what Lumi's scans read: names, sizes, dates and kinds of
+    # files, never their contents), which brings `volumes` (`holding`).
+    "volumes", "file-index",
 }
 # What Lumi sends through `on-event`, and the capability hearing each costs —
 # `manifest::Event::needs`, `None` for one that costs none. Checked one way
@@ -244,6 +249,10 @@ EVENTS = {
     # Only the ids of its own tasks, so no capability: `window-closed`'s
     # reasoning.
     "interrupted": None,
+    # Lumi 1.106: the Mac's disks changing, the whole set each time; and one
+    # of the extension's own scans moving on or ending.
+    "volumes-changed": "volumes",
+    "scan": "file-index",
 }
 PARAM_KINDS = {
     "text", "textarea", "number", "bool", "select", "segmented", "slider",
@@ -509,6 +518,22 @@ KEPT_PRESS_SINCE = (1, 102, 0)
 # word, so the package would be offered to it and fail at install: a
 # manifest naming it names this floor.
 INTERRUPTED_SINCE = (1, 103, 0)
+
+# The Lumi that first knows the `volumes` and `file-index` capabilities and
+# tells `volumes-changed` and `scan`. An older Lumi refuses the words, so the
+# package would be offered to it and fail at install: a manifest naming one
+# names this floor.
+VOLUMES_SINCE = (1, 106, 0)
+
+
+def holding(ext):
+    """The capabilities an extension holds, as Lumi's `manifest::parse` puts
+    them: what it declares, and `volumes` wherever it declares `file-index` —
+    where the person's files are says which disks hold them."""
+    words = set(ext.get("capabilities", []))
+    if "file-index" in words:
+        words.add("volumes")
+    return words
 
 # The Lumi that first reads `[switches]`, knows the `launcher` capability and
 # its `[launcher]` table, and tells the `launcher-shown` event. An older Lumi
@@ -1019,7 +1044,7 @@ def check_manifest(entry_id: str, manifest: dict):
     for name in ext.get("events", []):
         if name not in EVENTS:
             fail(entry_id, f"unknown event {name!r} — Lumi sends {sorted(EVENTS)}")
-        if EVENTS[name] is not None and EVENTS[name] not in ext.get("capabilities", []):
+        if EVENTS[name] is not None and EVENTS[name] not in holding(ext):
             fail(entry_id, f"hearing {name!r} needs the {EVENTS[name]} capability — add it to capabilities")
     if "away" in ext.get("events", []) or "away" in declared:
         floor = ext.get("min-lumi-version") or ext.get("min_lumi_version") or ""
@@ -1054,6 +1079,15 @@ def check_manifest(entry_id: str, manifest: dict):
                 entry_id,
                 'the interrupted event is told from Lumi 1.103.0 — an older Lumi refuses the manifest; '
                 'set min-lumi-version to "1.103.0" or later',
+            )
+    volumes_words = {"volumes", "file-index", "volumes-changed", "scan"}
+    if volumes_words & (set(ext.get("events", [])) | set(declared)):
+        floor = ext.get("min-lumi-version") or ext.get("min_lumi_version") or ""
+        if version_tuple(floor) < VOLUMES_SINCE:
+            fail(
+                entry_id,
+                'the volumes and file-index capabilities and the volumes-changed and scan events are told from '
+                'Lumi 1.106.0 — an older Lumi refuses the manifest; set min-lumi-version to "1.106.0" or later',
             )
     if "clipboard-ocr" in ext.get("events", []) and "clipboard" not in ext.get("events", []):
         fail(entry_id, 'hearing "clipboard-ocr" needs "clipboard" too — the text names a copy the extension has to have heard')
