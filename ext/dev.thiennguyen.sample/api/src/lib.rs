@@ -1188,13 +1188,21 @@ pub fn alert(text: &str) -> Result<(), String> {
 /// Hand a URL to whatever application claimed its scheme. Web and mail
 /// addresses only — the host's allowlist, because this URL was assembled
 /// out of values read off somebody's desk.
+///
+/// Or a token — a scan item's ([`scans::token`]), a saved file's, a copied
+/// file's — opening that file in its default app, as a double-click in
+/// Finder would. Only while answering a press, and never what would run or
+/// install: apps, other bundles, installer packages, scripts and executables
+/// are refused ("apps and scripts open only from Finder"). Needs Lumi
+/// 1.106.0.
 pub fn open_url(url: &str) -> Result<(), String> {
     lumi::ext::open::url(url)
 }
 
-/// Select one file in Finder: a `file:` URL (what a copied file carries)
-/// or an absolute path. Only for something the person did — a command or
-/// a press in one of your windows.
+/// Select one file in Finder: a `file:` URL (what a copied file carries),
+/// an absolute path, or (Lumi 1.106.0) a token — a scan item's, a saved
+/// file's, a copied file's. Only for something the person did — a command
+/// or a press in one of your windows.
 pub fn reveal(target: &str) -> Result<(), String> {
     lumi::ext::open::reveal(target)
 }
@@ -2376,6 +2384,16 @@ pub mod files {
     pub fn reveal_saved(token: &str) -> Result<(), String> {
         wit::reveal_saved(token)
     }
+
+    /// Lumi's Quick Look panel over the files `tokens` stand for — scan
+    /// items' ([`crate::scans::token`]), saved files', copied files' —
+    /// starting at `index`; the arrow keys move between them, Space or Esc
+    /// closes it, and calling again replaces what it shows. At most as many
+    /// as one scan read answers. Only while answering a press. Needs Lumi
+    /// 1.106.0.
+    pub fn quick_look(tokens: &[String], index: u32) -> Result<(), String> {
+        wit::quick_look(tokens, index)
+    }
 }
 
 /// macOS's own "is it you?" dialog — Touch ID, an Apple Watch or the login
@@ -3392,6 +3410,169 @@ pub mod front_app {
 /// person unlocks — so each is told on its own, and a coming back always
 /// follows its going away. Nothing is told when your extension starts.
 /// Lumi 1.81.0.
+/// What Lumi cut short for you, told once you can hear again: hear
+/// `events = ["interrupted"]` (no capability; Lumi 1.103.0).
+///
+/// Switched off, everything you had going ends — your runs, recordings,
+/// transcriptions, AI and agent calls, kept presses, sounds, offers — and
+/// you are told when you are switched on again, since a switched-off
+/// extension runs no code. Lumi quitting, restarting for an update or
+/// crashing ends it all too, told at the next launch. Each ending is told
+/// once; Lumi starts nothing again, so trying again is yours, and what needs
+/// a press needs a new one.
+///
+/// ```ignore
+/// fn on_event(name: String, payload: String) -> Result<(), String> {
+///     if let Some(cut) = lumi::interrupted::ended(&name, &payload) {
+///         for task in &cut.ended {
+///             if let lumi::interrupted::Task::Transcription { id } = task {
+///                 forget_the_one_that_was_going(*id);
+///             }
+///         }
+///     }
+///     Ok(())
+/// }
+/// ```
+pub mod interrupted {
+    /// The [`Guest::on_event`](crate::Guest::on_event) name it arrives as.
+    pub const EVENT: &str = "interrupted";
+
+    /// Why what you had going ended.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Why {
+        /// You were switched off.
+        SwitchedOff,
+        /// Lumi quit, restarted or crashed.
+        Quit,
+        /// A reason a later Lumi tells, by its word.
+        Other(String),
+    }
+
+    /// Where a run of your code came from.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum From {
+        /// One of your `[[command]]`s, by name.
+        Command,
+        /// One of your flow nodes, by name.
+        Node,
+        /// A request from one of your windows or pages, by window name.
+        Window,
+        /// An event you hear, by its name.
+        Event,
+        /// A step of your lifecycle, by its word.
+        Lifecycle,
+        /// A word a later Lumi tells.
+        Other(String),
+    }
+
+    /// One task that was cut short, by the id you were handed for it.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum Task {
+        /// A run of your code, which has no id: what started it, and when
+        /// (milliseconds since the Unix epoch).
+        Run { from: From, name: String, started: u64 },
+        KeptPress { id: u64 },
+        Transcription { id: u64 },
+        Recording { id: String },
+        Levels { id: String },
+        AiCall { id: u64 },
+        AgentCall { id: u64 },
+        Sound { id: u64 },
+        Offer { id: u64 },
+        /// A scan of files (`scans`), by the id `scans::start` answered.
+        Scan { id: String },
+        /// A kind a later Lumi tells, by its word.
+        Other(String),
+    }
+
+    /// What ended together, for one reason.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Cut {
+        pub why: Why,
+        pub ended: Vec<Task>,
+        /// When Lumi knew — the switch-off, or the launch — in milliseconds
+        /// since the Unix epoch.
+        pub at: u64,
+    }
+
+    fn task(value: &serde_json::Value) -> Option<Task> {
+        let number = || value.get("id").and_then(serde_json::Value::as_u64);
+        let text = || value.get("id").and_then(serde_json::Value::as_str).map(str::to_string);
+        Some(match value.get("kind")?.as_str()? {
+            "run" => Task::Run {
+                from: match value.get("from")?.as_str()? {
+                    "command" => From::Command,
+                    "node" => From::Node,
+                    "window" => From::Window,
+                    "event" => From::Event,
+                    "lifecycle" => From::Lifecycle,
+                    other => From::Other(other.to_string()),
+                },
+                name: value.get("name")?.as_str()?.to_string(),
+                started: value.get("started")?.as_u64()?,
+            },
+            "kept-press" => Task::KeptPress { id: number()? },
+            "transcription" => Task::Transcription { id: number()? },
+            "recording" => Task::Recording { id: text()? },
+            "levels" => Task::Levels { id: text()? },
+            "ai-call" => Task::AiCall { id: number()? },
+            "agent-call" => Task::AgentCall { id: number()? },
+            "sound" => Task::Sound { id: number()? },
+            "offer" => Task::Offer { id: number()? },
+            "scan" => Task::Scan { id: text()? },
+            other => Task::Other(other.to_string()),
+        })
+    }
+
+    /// What was cut short, when [`Guest::on_event`](crate::Guest::on_event)
+    /// was called with `interrupted`.
+    pub fn ended(name: &str, payload: &str) -> Option<Cut> {
+        if name != EVENT {
+            return None;
+        }
+        let value: serde_json::Value = serde_json::from_str(payload).ok()?;
+        let why = match value.get("why")?.as_str()? {
+            "switched-off" => Why::SwitchedOff,
+            "quit" => Why::Quit,
+            other => Why::Other(other.to_string()),
+        };
+        let ended = value.get("ended")?.as_array()?.iter().filter_map(task).collect();
+        Some(Cut { why, ended, at: value.get("at")?.as_u64()? })
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn what_was_cut_short_reads_as_told() {
+            let said = r#"{"v":1,"why":"quit","at":9,"ended":[
+                {"kind":"run","from":"window","name":"main","started":3},
+                {"kind":"transcription","id":41},
+                {"kind":"recording","id":"ab"},
+                {"kind":"kept-press","id":7},
+                {"kind":"tomorrow","id":1}
+            ]}"#;
+            let cut = ended(EVENT, said).expect("an ending");
+            assert_eq!(cut.why, Why::Quit);
+            assert_eq!(cut.at, 9);
+            assert_eq!(
+                cut.ended,
+                vec![
+                    Task::Run { from: From::Window, name: "main".into(), started: 3 },
+                    Task::Transcription { id: 41 },
+                    Task::Recording { id: "ab".into() },
+                    Task::KeptPress { id: 7 },
+                    Task::Other("tomorrow".into()),
+                ]
+            );
+            let off = ended(EVENT, r#"{"v":1,"why":"switched-off","at":1,"ended":[]}"#).expect("an ending");
+            assert_eq!(off.why, Why::SwitchedOff);
+            assert!(ended("away", said).is_none());
+        }
+    }
+}
+
 pub mod away {
     /// The [`Guest::on_event`](crate::Guest::on_event) name a step away or
     /// back arrives as.
@@ -4532,6 +4713,284 @@ fn changed_at(event: &str, name: &str, payload: &str) -> Option<u64> {
     }
     let value: serde_json::Value = serde_json::from_str(payload).ok()?;
     value.get("at")?.as_u64()
+}
+
+/// The Mac's disks and how full they are — what Finder shows as disks: the
+/// boot disk (its System and Data volumes as one, at `/`), plugged-in disks
+/// and servers. Never a file on any of them.
+///
+/// ```ignore
+/// for volume in lumi::volumes::list()? {
+///     // "Macintosh HD", 452 GB available of 995 GB, 22 GB macOS can purge
+///     let _ = (volume.name, volume.available, volume.capacity, volume.purgeable);
+/// }
+/// let boot = lumi::volumes::list()?.into_iter().find(|v| v.boot);
+/// let snapshots = lumi::volumes::snapshots(&boot.unwrap().id)?; // dates only
+/// ```
+///
+/// Declare `events = ["volumes-changed"]` to be told the whole list again
+/// when a volume is mounted, unmounted or renamed, or its available space
+/// moves by a gigabyte or a hundredth of the disk, whichever is more;
+/// [`changed`](volumes::changed) reads it. Pages hear the same as a
+/// `lumi:volumes` event.
+///
+/// Needs the `volumes` capability and Lumi 1.106.0 — say so with
+/// `min-lumi-version`.
+pub mod volumes {
+    use super::lumi::ext::volumes as wit;
+
+    pub use wit::{Kind, Snapshot, Volume};
+
+    /// The [`Guest::on_event`](crate::Guest::on_event) name the list arrives
+    /// as.
+    pub const EVENT: &str = "volumes-changed";
+
+    /// Every volume, the boot disk first, then by name.
+    pub fn list() -> Result<Vec<Volume>, String> {
+        wit::list()
+    }
+
+    /// The local snapshots of volume `id` (from [`list`]), oldest first —
+    /// Time Machine's and macOS updates'. Read only. macOS gives no size per
+    /// snapshot: the space they hold together is the volume's `purgeable`.
+    pub fn snapshots(id: &str) -> Result<Vec<Snapshot>, String> {
+        wit::snapshots(id)
+    }
+
+    /// Unmount volume `id` (from [`list`]) and eject its disk, as Finder's ⏏
+    /// does — only one whose `ejectable` is true, and only from a press.
+    /// While a file on it is open, the error names who holds it ("Backup SSD
+    /// is in use by Final Cut Pro"); any other is macOS's own sentence.
+    /// The volume leaving is told by [`EVENT`], as any unmount is.
+    pub fn eject(id: &str) -> Result<(), String> {
+        wit::eject(id)
+    }
+
+    /// The whole list, when [`Guest::on_event`](crate::Guest::on_event) was
+    /// called with it.
+    pub fn changed(name: &str, payload: &str) -> Option<Vec<Volume>> {
+        if name != EVENT {
+            return None;
+        }
+        let value: serde_json::Value = serde_json::from_str(payload).ok()?;
+        value.get("volumes")?.as_array()?.iter().map(volume_of).collect()
+    }
+
+    fn volume_of(v: &serde_json::Value) -> Option<Volume> {
+        let text = |key: &str| v.get(key).and_then(serde_json::Value::as_str).map(str::to_string);
+        let bytes = |key: &str| v.get(key).and_then(serde_json::Value::as_u64);
+        let flag = |key: &str| v.get(key).and_then(serde_json::Value::as_bool);
+        Some(Volume {
+            id: text("id")?,
+            name: text("name")?,
+            mount: text("mount")?,
+            format: text("format")?,
+            kind: match v.get("kind")?.as_str()? {
+                "internal" => Kind::Internal,
+                "external" => Kind::External,
+                _ => Kind::Network,
+            },
+            boot: flag("boot")?,
+            ejectable: flag("ejectable")?,
+            read_only: flag("readOnly")?,
+            capacity: bytes("capacity")?,
+            free: bytes("free")?,
+            available: bytes("available")?,
+            purgeable: bytes("purgeable")?,
+            group: text("group"),
+            used: bytes("used")?,
+        })
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn the_list_is_read_back_from_the_event() {
+            let payload = r#"{"v":1,"at":1,"volumes":[{"id":"U","name":"Backup","mount":"/Volumes/Backup","format":"apfs",
+                "kind":"external","boot":false,"ejectable":true,"readOnly":false,"capacity":2000,"free":700,
+                "available":780,"purgeable":80,"group":"disk5","used":1220}]}"#;
+            let list = changed(EVENT, payload).expect("read");
+            assert_eq!(list.len(), 1);
+            assert_eq!(list[0].kind, Kind::External);
+            assert_eq!(list[0].group.as_deref(), Some("disk5"));
+            assert_eq!(list[0].purgeable, 80);
+            assert!(changed("time-zone", payload).is_none());
+            assert!(changed(EVENT, "{}").is_none());
+        }
+    }
+}
+
+/// Scans of the person's files — every folder and file under a root, by
+/// name, size on disk and date, never what a file holds. Lumi walks and
+/// keeps the tree; you read it a piece at a time.
+///
+/// ```ignore
+/// use lumi::scans::{self, Options, Root};
+/// let id = scans::start(&Root::Home, &Options::default())?; // from a press
+/// // … later, or on `on_event("scan", …)`:
+/// for child in scans::children(&id, 0, 0, 50, None)? {
+///     let _ = (child.name, child.size, child.items);
+/// }
+/// ```
+///
+/// `start` answers only a press, except for a root you once started from a
+/// press, which a timer or a schedule may start again. One running scan of
+/// yours, at most three held. Hear `events = ["scan"]` for the end of one
+/// ([`changed`](scans::changed)); your pages hear `lumi:scan` while it walks.
+///
+/// Needs the `file-index` capability and Lumi 1.106.0 — say so with
+/// `min-lumi-version`.
+pub mod scans {
+    use super::lumi::ext::scans as wit;
+
+    pub use wit::{Kind, Marks, Problem, Root, ScanItem, ScanStatus, Skipped, State};
+
+    /// The [`Guest::on_event`](crate::Guest::on_event) name the end of a scan
+    /// arrives as.
+    pub const EVENT: &str = "scan";
+
+    /// What a scan lists; `Default` is every default Lumi has.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Options {
+        pub one_volume: bool,
+        pub follow_symlinks: bool,
+        pub packages_as_items: bool,
+        pub exclude: Vec<String>,
+        pub max_depth: Option<u32>,
+        pub file_floor: Option<u64>,
+        pub max_items: Option<u64>,
+    }
+
+    impl Default for Options {
+        fn default() -> Self {
+            Options {
+                one_volume: true,
+                follow_symlinks: false,
+                packages_as_items: true,
+                exclude: Vec::new(),
+                max_depth: None,
+                file_floor: None,
+                max_items: None,
+            }
+        }
+    }
+
+    /// Begin a scan of `root`. Answers its id at once; the walk goes on.
+    pub fn start(root: &Root, options: &Options) -> Result<String, Problem> {
+        wit::start(
+            root,
+            &wit::Options {
+                one_volume: options.one_volume,
+                follow_symlinks: options.follow_symlinks,
+                packages_as_items: options.packages_as_items,
+                exclude: options.exclude.clone(),
+                max_depth: options.max_depth,
+                file_floor: options.file_floor,
+                max_items: options.max_items,
+            },
+        )
+    }
+
+    /// Stop scan `id`. False for one not running.
+    pub fn cancel(id: &str) -> Result<bool, String> {
+        wit::cancel(id)
+    }
+
+    pub fn status(id: &str) -> Result<ScanStatus, String> {
+        wit::status(id)
+    }
+
+    /// Every scan you hold, newest first.
+    pub fn list() -> Result<Vec<ScanStatus>, String> {
+        wit::list()
+    }
+
+    /// Let scan `id` go, stopping it if it walks.
+    pub fn forget(id: &str) -> Result<(), String> {
+        wit::forget(id)
+    }
+
+    /// One item of scan `id`; the root is item 0.
+    pub fn item(id: &str, item: u64) -> Result<ScanItem, String> {
+        wit::item(id, item)
+    }
+
+    /// An item's children, largest first, from `offset`, at most 500 — and
+    /// with `min_size`, only those taking at least that many bytes, counted
+    /// before the offset.
+    pub fn children(id: &str, item: u64, offset: u32, limit: u32, min_size: Option<u64>) -> Result<Vec<ScanItem>, String> {
+        wit::children(id, item, offset, limit, min_size)
+    }
+
+    /// Lumi's Open panel for a folder to scan, `message` the line above its
+    /// list. Answers a token for [`Root::Chosen`], the same one for the same
+    /// folder; `None` when the person cancels. Only from a press.
+    pub fn choose(message: &str) -> Result<Option<String>, String> {
+        wit::choose(message)
+    }
+
+    /// Where your extension stands with Full Disk Access, which lets a scan
+    /// look inside the folders macOS guards. macOS has no dialog for it:
+    /// while Lumi lacks it this is `Refused`. Asks nothing.
+    pub fn full_disk_access() -> Result<super::grants::State, String> {
+        wit::full_disk_access()
+    }
+
+    /// Ask for your extension's share, from a press: `Refused` at once while
+    /// Lumi lacks it, Lumi's own sheet once it has it.
+    pub fn request_full_disk_access() -> Result<super::grants::State, String> {
+        wit::request_full_disk_access()
+    }
+
+    /// System Settings at Privacy & Security › Full Disk Access. From a press.
+    pub fn open_full_disk_access_settings() -> Result<(), String> {
+        wit::open_full_disk_access_settings()
+    }
+
+    /// Where an item is, as an absolute path.
+    pub fn path(id: &str, item: u64) -> Result<String, String> {
+        wit::path(id, item)
+    }
+
+    /// An item's token — the same as the scan reads' `token` — for
+    /// [`crate::open_url`], [`crate::reveal`], [`crate::files::quick_look`]
+    /// and `GET /__lumi__/file-icon/<token>`. Yours alone, good while the
+    /// scan is held and Lumi stays open.
+    pub fn token(id: &str, item: u64) -> Result<String, String> {
+        wit::token(id, item)
+    }
+
+    /// The scan that ended, when [`Guest::on_event`](crate::Guest::on_event)
+    /// was called with `scan`: its id, its state and how much it found.
+    pub fn changed(name: &str, payload: &str) -> Option<(String, State, u64, u64)> {
+        if name != EVENT {
+            return None;
+        }
+        let value: serde_json::Value = serde_json::from_str(payload).ok()?;
+        let state = match value.get("state")?.as_str()? {
+            "running" => State::Running,
+            "done" => State::Done,
+            _ => State::Cancelled,
+        };
+        Some((value.get("id")?.as_str()?.to_string(), state, value.get("items")?.as_u64()?, value.get("bytes")?.as_u64()?))
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn the_end_of_a_scan_is_read_back_from_the_event() {
+            let payload = r#"{"v":1,"id":"s3","root":"home","state":"done","waiting":false,"items":12,"bytes":4096,
+                "current":null,"skipped":{"protected":0,"unreadable":0,"otherVolume":0,"excluded":0},"started":1,"ended":2,"message":null}"#;
+            let (id, state, items, bytes) = changed(EVENT, payload).expect("read");
+            assert_eq!((id.as_str(), items, bytes), ("s3", 12, 4096));
+            assert_eq!(state, State::Done);
+            assert!(changed("volumes-changed", payload).is_none());
+        }
+    }
 }
 
 /// The person's automations and Lumi's own settings, read-only, as the live

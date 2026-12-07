@@ -467,7 +467,8 @@ interface ai {
         input: string,
         /// `provider:model` from `models`, or none for the person's default.
         model: option<string>,
-        /// Fewer answer tokens than the person allows; never more.
+        /// Fewer answer tokens than the person and the model allow; never
+        /// more.
         max-tokens: option<u32>,
         thinking: thinking,
         /// "same" for the input's own language, which Lumi detects and
@@ -543,12 +544,18 @@ interface ai {
         /// The most characters of `input` a call takes: the least of the
         /// person's longest input, Apple Intelligence's 6,000, and what a
         /// model on this Mac holds with the memory free for it — room left
-        /// for instructions of up to 2,000 characters and the longest
-        /// answer. Planned, not counted: a call within it is never refused
-        /// for its length.
+        /// for instructions of up to 2,000 characters and the answer's
+        /// planned room, `answer-tokens`. Planned, not counted: a call
+        /// within it is never refused for its length.
         input-chars: u32,
-        /// The longest answer, in tokens: the person's. `max-tokens` may ask
-        /// for fewer.
+        /// The longest answer that model writes for a call, in tokens: the
+        /// least of the person's longest answer, where they set one, and
+        /// the model's own, where its provider's list says it — each model
+        /// writes up to its own unless the person sets less. On a model on
+        /// this Mac (Lumi Models), the room planned for the answer: the
+        /// person's longest, else for now 4,096. On a model nothing says
+        /// anything of, 4,096.
+        /// `max-tokens` may ask for fewer.
         answer-tokens: u32,
     }
 
@@ -1470,12 +1477,20 @@ interface alert {
 /// same split Lumi's own Open URL action makes — except for a URL opened for
 /// a press (a command, or the extension's own window), which the person is
 /// opening themselves and costs nothing but the call.
+///
+/// `target` may also be a token — a scan item's, a saved file's, a copied
+/// file's — opening that file in its default app, as a double-click in
+/// Finder would. Only for a press, and never anything that would run or
+/// install: apps and other bundles, installer packages, scripts and
+/// executables open only from Finder. Costs nothing but the call. Lumi
+/// 1.106.0.
 interface open {
     url: func(target: string) -> result<_, string>;
 
     /// Select one file in Finder, bringing Finder forward. `target` is a
     /// `file:` URL — Finder's file-reference form included, which is what a
-    /// copied file carries — or an absolute path. Only for something the
+    /// copied file carries — an absolute path, or (Lumi 1.106.0) a token: a
+    /// scan item's, a saved file's, a copied file's. Only for something the
     /// person did: a command they pressed or a press in one of the
     /// extension's windows. Costs no capability. Added in 0.3.
     reveal: func(target: string) -> result<_, string>;
@@ -2634,6 +2649,13 @@ interface files {
     /// extension's — or a file no longer where it was saved is this call's
     /// error. Added in Lumi 1.94.0.
     reveal-saved: func(token: string) -> result<_, string>;
+
+    /// Lumi's Quick Look panel over the files `tokens` stand for — a scan
+    /// item's, a saved file's, a copied file's — starting at `index`; the
+    /// arrow keys move between them, Space or Esc closes it. Calling again
+    /// replaces what it shows. At most as many as one scan read answers.
+    /// Only for something the person did. Added in Lumi 1.106.0.
+    quick-look: func(tokens: list<string>, index: u32) -> result<_, string>;
 }
 
 /// macOS's own "is it you?" dialog — Touch ID, an Apple Watch or the login
@@ -3123,8 +3145,9 @@ interface audio-output-use {
 /// per extension; a new one replaces yours. Hear `kept-press`
 /// (`events = ["kept-press"]`, needs `offer`): `{"v":1, "id", "ran", "at"}`,
 /// `ran` true when it ran, false when it ended unrun — its time over, let
-/// go, cancelled from the menu, replaced, or your extension switched off —
-/// told once.
+/// go, cancelled from the menu or replaced — told once. Ended by your
+/// extension being switched off or by Lumi quitting, it is told as
+/// `interrupted` instead (Lumi 1.103.0), as everything cut short is.
 interface offer {
     record offer {
         /// One line, at most 120 characters: what you are offering.
@@ -3527,6 +3550,9 @@ interface grants {
         calendars,
         /// Adding reminders. Needs `reminders`.
         reminders,
+        // Never grow this enum: an extension built against it would no
+        // longer load (a changed type of an import). Full Disk Access is
+        // asked through `scans`, the interface whose capability uses it.
     }
 
     enum state {
@@ -3748,6 +3774,294 @@ interface reminders {
     /// Whether each reminder you added is done, in the order asked; none for
     /// one that is gone, or that your extension did not add.
     done: func(ids: list<string>) -> result<list<option<bool>>, string>;
+}
+
+/// The Mac's disks and how full they are — what Finder shows as disks: the
+/// boot disk (its System and Data volumes as one, at `/`), plugged-in disks
+/// and servers; never Preboot, Recovery, VM or a file on any of them. Hear
+/// `volumes-changed` (`events = ["volumes-changed"]`) to be told the whole
+/// list when a volume is mounted, unmounted or renamed, or its `available`
+/// space moves by a gigabyte or a hundredth of the disk, whichever is more
+/// (read once a minute): `{"v":1, "volumes":[…], "at"}`, each volume as
+/// `list` answers it, camelCase. Pages of an extension holding `volumes` hear the same as a
+/// `lumi:volumes` event.
+///
+/// Needs the `volumes` capability. Every call costs budget. Added to 0.3 in
+/// Lumi 1.106.0 without a new world version.
+interface volumes {
+    /// Where a volume lives.
+    enum kind {
+        /// Inside this Mac.
+        internal,
+        /// Plugged in: USB, Thunderbolt, an SD card.
+        external,
+        /// On another machine: SMB, AFP, NFS, WebDAV.
+        network,
+    }
+
+    record volume {
+        /// Stable across launches: the volume's UUID (the Data volume's for
+        /// the boot disk), else its mount path.
+        id: string,
+        /// As Finder names it.
+        name: string,
+        /// Where it is mounted: `/` for the boot disk.
+        mount: string,
+        /// The filesystem's own name: `apfs`, `hfs`, `exfat`, `msdos`,
+        /// `smbfs`…
+        format: string,
+        kind: kind,
+        /// The disk this Mac started from.
+        boot: bool,
+        /// Finder offers to eject it.
+        ejectable: bool,
+        /// Mounted read only (never the boot disk, whose System is sealed
+        /// but whose Data is not).
+        read-only: bool,
+        /// Bytes in all — the container's, for APFS volumes sharing one.
+        capacity: u64,
+        /// Bytes free now, as `statfs` says.
+        free: u64,
+        /// Bytes there is room for when the person asks for something:
+        /// `free` plus what macOS purges on demand (caches, local snapshots,
+        /// iCloud files it can download again). Never below `free`.
+        available: u64,
+        /// `available` − `free`.
+        purgeable: u64,
+        /// The APFS container these share space with, as its disk
+        /// (`disk3`): volumes with the same group draw on one pool.
+        group: option<string>,
+        /// Bytes this volume alone takes — for the boot disk, its System and
+        /// Data together.
+        used: u64,
+    }
+
+    /// One local APFS snapshot.
+    record snapshot {
+        /// macOS's own name for it.
+        name: string,
+        /// When it was taken, seconds since 1970.
+        taken: s64,
+        /// `time-machine`, `update` (a macOS update's) or `other`, read
+        /// from its name.
+        origin: string,
+        /// Bytes it alone holds, when macOS says — today it never does, so
+        /// show the volume's `purgeable` for them together.
+        size: option<u64>,
+    }
+
+    /// Every volume, the boot disk first, then by name.
+    %list: func() -> result<list<volume>, string>;
+    /// The local snapshots of volume `id` (from `list`), oldest first;
+    /// empty for a volume that is not APFS. Read only: nothing here makes
+    /// or deletes one. An `id` not mounted now is this call's error.
+    snapshots: func(id: string) -> result<list<snapshot>, string>;
+    /// Unmount volume `id` (from `list`) and eject its disk, as Finder's ⏏
+    /// does. Only a volume whose `ejectable` is true: the boot disk and a
+    /// disk inside this Mac are refused with a sentence saying so. While a
+    /// file on it is open, the error says who holds it — "Backup SSD is in
+    /// use by Final Cut Pro", the person's own apps and processes; any other
+    /// refusal is macOS's own sentence. Gone, it leaves `list` and `volumes-changed`
+    /// tells it — no event of its own. Answers only a press — a command, or
+    /// a press in one of your windows — never a timer, a schedule or an
+    /// event. Moves and deletes no file. Added to 0.3 in Lumi 1.106.0
+    /// without a new world version.
+    eject: func(id: string) -> result<_, string>;
+}
+
+/// Scans of the person's files: every folder and file under a root, by name,
+/// size on disk and date — never what a file holds, which nothing here reads.
+/// A scan walks on Lumi's threads and is kept by Lumi; you read it a piece at
+/// a time (`children`, `item`), and your pages read it the same way through
+/// the bridge. Sizes count each block once: a file's second name counts
+/// nothing, a later file of an APFS clone family only what it alone holds, a
+/// file kept only in iCloud nothing.
+///
+/// `start` answers only a press — a command, or a press in one of your
+/// windows — except for a root you once started from a press, which a timer,
+/// a schedule or an event may start again. One scan of yours runs at a time,
+/// and you hold at most three; across Lumi, two walk at once and the rest
+/// wait (`waiting`). Hear `scan` (`events = ["scan"]`) to be told when one
+/// ends — `{"v":1, "id", "root", "state", "waiting", "items", "bytes",
+/// "current", "skipped", "started", "ended", "message"}`; your pages hear the
+/// same as `lumi:scan` about four times a second while it walks. A scan done
+/// and not asked about for thirty minutes is let go, and so are all of yours
+/// when you are switched off.
+///
+/// Needs the `file-index` capability. Every call costs budget. Added to 0.3
+/// in Lumi 1.106.0 without a new world version.
+interface scans {
+    use grants.{state as grant-state};
+
+    /// Where a scan begins.
+    variant root {
+        /// The person's home folder.
+        home,
+        /// A volume from `volumes.list`, by its `id`. The boot disk is its
+        /// System and Data volumes, walked once.
+        volume(string),
+        /// A folder the person chose, by the token `choose` answered — good
+        /// for your extension alone, followed through a rename or a move.
+        chosen(string),
+    }
+
+    /// What a scan lists. Every field has a default for a caller that
+    /// leaves it out (`none`), and a ceiling written from that default.
+    record options {
+        /// Stay on the root's volume (the boot disk's two as one). Usually true.
+        one-volume: bool,
+        /// Walk into the folders symbolic links point at. Usually false.
+        follow-symlinks: bool,
+        /// A package (`.app`, `.photoslibrary`…) as one item, its size all
+        /// that is inside. Usually true.
+        packages-as-items: bool,
+        /// Paths below the root to leave out: `*` within a name, `?` one
+        /// character, `**` any number of names (`**/build`). At most 64.
+        exclude: list<string>,
+        /// List nothing below this depth; sizes still add up. None: no limit.
+        max-depth: option<u32>,
+        /// Files smaller than this fold into one `rest` item per folder.
+        /// None: 1 MiB. 0 lists every file. At most 64 MiB.
+        file-floor: option<u64>,
+        /// The most items listed; past it, what is found still adds to the
+        /// item above it. None: 2,000,000. At most 8,000,000.
+        max-items: option<u64>,
+    }
+
+    enum kind {
+        directory,
+        file,
+        /// A folder macOS shows as one item.
+        %package,
+        symlink,
+        /// A folder's files under the floor, as one item: `items` says how many.
+        rest,
+        /// A folder the scan could not look inside: `why` says why.
+        unreadable,
+    }
+
+    flags marks {
+        /// A dot name, or hidden from Finder.
+        hidden,
+        /// Kept only in the cloud: takes no space here.
+        dataless,
+        /// One of several names of one file, counted once.
+        hard-linked,
+        /// Shares blocks with another file (an APFS clone).
+        cloned,
+        /// Claims much more than it takes on disk.
+        sparse,
+        /// Compressed by the filesystem.
+        compressed,
+    }
+
+    record scan-item {
+        id: u64,
+        /// None for the root.
+        parent: option<u64>,
+        /// Empty for a `rest` item.
+        name: string,
+        kind: kind,
+        /// macOS's type for it, by its name: `public.movie`, `public.folder`.
+        uti: option<string>,
+        /// Bytes on disk, each block once.
+        size: u64,
+        /// Bytes the files say they hold.
+        logical: u64,
+        /// Files and folders under it, itself included.
+        items: u64,
+        /// The newest modification under it, seconds since 1970.
+        modified: s64,
+        marks: marks,
+        /// For `unreadable`: `permission`, `protected` or `error`.
+        why: option<string>,
+    }
+
+    enum state { running, done, cancelled }
+
+    record skipped {
+        /// Folders on the protected list.
+        protected: u64,
+        /// Folders that could not be read.
+        unreadable: u64,
+        /// Folders on another volume, or the boot disk's Data volume's own mount.
+        other-volume: u64,
+        /// Paths left out by `exclude`.
+        excluded: u64,
+    }
+
+    record scan-status {
+        id: string,
+        root: root,
+        state: state,
+        /// Waiting its turn behind other scans.
+        waiting: bool,
+        /// Files and folders found so far.
+        items: u64,
+        /// Bytes found so far.
+        bytes: u64,
+        /// The folder being read, while it walks.
+        current: option<string>,
+        skipped: skipped,
+        /// Milliseconds since the Unix epoch.
+        started: s64,
+        ended: option<s64>,
+        /// Lumi's sentence about this scan — the most items reached.
+        message: option<string>,
+    }
+
+    variant problem {
+        /// Not from a press, and the root was never started from one.
+        not-a-press,
+        /// One of your scans is running.
+        busy,
+        /// You hold three scans: `forget` one.
+        too-many,
+        /// The root is not there now.
+        root-gone,
+        refused(string),
+    }
+
+    /// Begin a scan of `root`; answers its id at once, the walk goes on.
+    start: func(root: root, options: options) -> result<string, problem>;
+    /// Stop a scan. False for one not running.
+    cancel: func(id: string) -> result<bool, string>;
+    status: func(id: string) -> result<scan-status, string>;
+    /// Every scan you hold, newest first.
+    %list: func() -> result<list<scan-status>, string>;
+    /// Let a scan go, stopping it if it walks.
+    forget: func(id: string) -> result<_, string>;
+    /// One item; the root is item 0.
+    item: func(id: string, item: u64) -> result<scan-item, string>;
+    /// An item's children, largest first, from `offset`, at most 500 — and
+    /// with `min-size`, only those taking at least that many bytes, counted
+    /// before the offset.
+    children: func(id: string, item: u64, offset: u32, limit: u32, min-size: option<u64>) -> result<list<scan-item>, string>;
+    /// Lumi's Open panel for a folder to scan, `message` the line above its
+    /// list after your extension's name. Answers a token for `root::chosen`,
+    /// the same one for the same folder; none when the person cancels. Only
+    /// from a press.
+    choose: func(message: string) -> result<option<string>, string>;
+    /// Where an item is, as an absolute path.
+    path: func(id: string, item: u64) -> result<string, string>;
+    /// An item's token: what `open.url`, `open.reveal`, `files.quick-look`
+    /// and `GET /__lumi__/file-icon/<token>` take for it, the same as the
+    /// scan reads' `token`. Yours alone, good while the scan is held and
+    /// Lumi stays open.
+    token: func(id: string, item: u64) -> result<string, string>;
+
+    /// Where your extension stands with Full Disk Access — the grant that
+    /// lets a scan look inside the folders macOS guards (Mail, Messages,
+    /// Safari…). macOS has no dialog for it: while Lumi lacks it this is
+    /// `refused`. Asks nothing; any run.
+    full-disk-access: func() -> result<grant-state, string>;
+    /// Ask for your extension's share, from a press: `refused` at once while
+    /// Lumi lacks it (show the way, then `open-full-disk-access-settings`);
+    /// Lumi's own sheet once Lumi has it. Waits for the person.
+    request-full-disk-access: func() -> result<grant-state, string>;
+    /// System Settings at Privacy & Security › Full Disk Access, where Lumi's
+    /// switch is. From a press.
+    open-full-disk-access-settings: func() -> result<_, string>;
 }
 
 /// Conversations grounded on your sources, kept by Lumi. Added in Lumi
@@ -4456,6 +4770,8 @@ world extension {
     import grants;
     import calendar;
     import reminders;
+    import volumes;
+    import scans;
     import agent;
 
     /// Run one of the commands the manifest declares.
@@ -4563,5 +4879,23 @@ world extension {
     /// `reminders-changed` (Lumi 1.94.0, the `reminders` capability) are
     /// something on the calendars or in Reminders changing: `{"v":1, "at"}`,
     /// read again; see `calendar` and `reminders`.
+    ///
+    /// `interrupted` (Lumi 1.103.0, no capability) is what Lumi cut short
+    /// for you: `{"v":1, "why", "ended", "at"}`. `why` is `switched-off` —
+    /// you were switched off, which ends everything you had going, told when
+    /// you are switched on again, since a switched-off extension runs no
+    /// code — or `quit` — Lumi quit, restarted for an update or crashed, told
+    /// at the next launch. `ended` lists each task by `kind` and the id you
+    /// were handed for it: `kept-press`, `transcription`, `recording`,
+    /// `levels`, `ai-call`, `agent-call`, `sound`, `offer`, and `run` — a run
+    /// of your code, which has no id, as `{"kind":"run", "from", "name",
+    /// "started"}`: `from` is `command`, `node`, `window`, `event` or
+    /// `lifecycle`, `name` the command, node, window, event or step it ran
+    /// for. A run going a second or longer is written down and told after a
+    /// crash; a shorter one only after a switch-off. `at` is when Lumi knew:
+    /// the switch-off, or the launch. Each ending is told once. Lumi starts
+    /// nothing again: trying again is yours, and what needs a press needs a
+    /// new one. Every id Lumi hands you starts past every id of a launch
+    /// before, so an id you kept from then is refused, never another task's.
     export on-event: func(name: string, payload: string) -> result<_, string>;
 }
