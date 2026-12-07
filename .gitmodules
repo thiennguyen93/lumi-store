@@ -26,3 +26,7 @@
 	path = ext/dev.thiennguyen.meeting
 	url = git@github.com:thiennguyen93/lumi-meeting-note.git
 	update = none
+[submodule "ext/dev.thiennguyen.disk-usage"]
+	path = ext/dev.thiennguyen.disk-usage
+	url = git@github.com:thiennguyen93/lumi-disk-usage.git
+	update = none

@@ -130,6 +130,7 @@ jobs:
           CLIPBOARD_DEPLOY_KEY: ${{ matrix.id == 'dev.thiennguyen.clipboard' && secrets.CLIPBOARD_DEPLOY_KEY || '' }}
           FLOATING_BROWSER_DEPLOY_KEY: ${{ matrix.id == 'dev.thiennguyen.floating-browser' && secrets.FLOATING_BROWSER_DEPLOY_KEY || '' }}
           MEETING_DEPLOY_KEY: ${{ matrix.id == 'dev.thiennguyen.meeting' && secrets.MEETING_DEPLOY_KEY || '' }}
+          DISK_USAGE_DEPLOY_KEY: ${{ matrix.id == 'dev.thiennguyen.disk-usage' && secrets.DISK_USAGE_DEPLOY_KEY || '' }}
         run: scripts/fetch-private.sh "$ID"
 
       # No minisign and no secret: nothing here signs. Node is the
@@ -193,6 +194,7 @@ jobs:
           CLIPBOARD_DEPLOY_KEY: ${{ secrets.CLIPBOARD_DEPLOY_KEY }}
           FLOATING_BROWSER_DEPLOY_KEY: ${{ secrets.FLOATING_BROWSER_DEPLOY_KEY }}
           MEETING_DEPLOY_KEY: ${{ secrets.MEETING_DEPLOY_KEY }}
+          DISK_USAGE_DEPLOY_KEY: ${{ secrets.DISK_USAGE_DEPLOY_KEY }}
         run: scripts/fetch-private.sh
       - id: sync
         env:
@@ -229,6 +231,7 @@ jobs:
           CLIPBOARD_DEPLOY_KEY: ${{ secrets.CLIPBOARD_DEPLOY_KEY }}
           FLOATING_BROWSER_DEPLOY_KEY: ${{ secrets.FLOATING_BROWSER_DEPLOY_KEY }}
           MEETING_DEPLOY_KEY: ${{ secrets.MEETING_DEPLOY_KEY }}
+          DISK_USAGE_DEPLOY_KEY: ${{ secrets.DISK_USAGE_DEPLOY_KEY }}
         run: scripts/fetch-private.sh
 
       # minisign from Ubuntu's archive. A mirror that stops answering held

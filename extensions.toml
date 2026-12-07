@@ -188,3 +188,22 @@ category = "Productivity"
 private = true
 follow = true
 beta = true
+
+# Disk Usage, where the space on a Mac went: a disk, the home folder or a
+# chosen folder as a sunburst, a treemap, 3D or a list, System Data
+# explained, weekly Changes, the menu bar item and Eject. First-party and
+# closed source, Meeting Notes' arrangement: a private repo, `update = none`
+# in .gitmodules, fetched with a read-only deploy key of its own
+# (DISK_USAGE_DEPLOY_KEY) by scripts/fetch-private.sh. Its React front end
+# under web/ is built by the store. Needs Lumi 1.106.0 (`file-index`, scans,
+# volumes, file tokens, Quick Look, `volumes.eject`): released after it.
+# In beta: the store's word, lifted by deleting the line.
+[[extension]]
+id = "dev.thiennguyen.disk-usage"
+path = "ext/dev.thiennguyen.disk-usage"
+subdir = "."
+web = "web"
+category = "Utilities"
+private = true
+follow = true
+beta = true

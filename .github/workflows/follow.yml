@@ -70,6 +70,7 @@ jobs:
           CLIPBOARD_DEPLOY_KEY: ${{ secrets.CLIPBOARD_DEPLOY_KEY }}
           FLOATING_BROWSER_DEPLOY_KEY: ${{ secrets.FLOATING_BROWSER_DEPLOY_KEY }}
           MEETING_DEPLOY_KEY: ${{ secrets.MEETING_DEPLOY_KEY }}
+          DISK_USAGE_DEPLOY_KEY: ${{ secrets.DISK_USAGE_DEPLOY_KEY }}
         run: python3 scripts/follow.py look >> "$GITHUB_OUTPUT"
 
   check:
@@ -101,6 +102,7 @@ jobs:
           CLIPBOARD_DEPLOY_KEY: ${{ secrets.CLIPBOARD_DEPLOY_KEY }}
           FLOATING_BROWSER_DEPLOY_KEY: ${{ secrets.FLOATING_BROWSER_DEPLOY_KEY }}
           MEETING_DEPLOY_KEY: ${{ secrets.MEETING_DEPLOY_KEY }}
+          DISK_USAGE_DEPLOY_KEY: ${{ secrets.DISK_USAGE_DEPLOY_KEY }}
         run: scripts/fetch-private.sh
 
       - name: Toolchain
