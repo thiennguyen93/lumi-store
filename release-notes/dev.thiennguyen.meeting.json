@@ -1,4 +1,34 @@
 {
+  "0.27.0": {
+    "notesSha256": "0ff2c24f39146b31b00c9e242e62a65e6d7c263362f4b5b24edf770e57bafcb3",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Faster live captions and automatic model downloads",
+          "items": [
+            "Words While Speaking can now use a faster streaming model, shown with its size and the memory it uses.",
+            "Once the streaming model is ready, Words While Speaking switches to it whether Settings is open or not.",
+            "The Welcome tour downloads the speech, speaker and streaming models for you as the step opens.",
+            "Downloads continue after the tour closes, and a lost connection resumes on its own or with Try Again.",
+            "A model you chose yourself is never replaced.",
+            "Settings tells you once when Words While Speaking switched by itself, with Undo to go back."
+          ]
+        },
+        "vi": {
+          "headline": "Phụ đề nhanh hơn và tự động tải mô hình",
+          "items": [
+            "Words While Speaking giờ có thể dùng mô hình nhanh hơn, hiển thị kèm dung lượng và bộ nhớ khi họp.",
+            "Khi mô hình này sẵn sàng, Words While Speaking tự chuyển sang dùng, dù Settings đang mở hay không.",
+            "Phần giới thiệu tự tải các mô hình giọng nói, người nói và mô hình nhanh ngay khi bước đó mở ra.",
+            "Việc tải tiếp tục sau khi đóng phần giới thiệu, mất kết nối sẽ tự tải lại hoặc dùng Try Again.",
+            "Mô hình bạn tự chọn sẽ không bao giờ bị thay thế.",
+            "Settings báo một lần khi Words While Speaking tự chuyển, kèm Undo để trở về như cũ."
+          ]
+        }
+      }
+    }
+  },
   "0.26.0": {
     "notesSha256": "240835e84b4c9b02fcde73081fd1bc1b0cde97d6465a01e659ae24912dfcb6d7",
     "summary": {

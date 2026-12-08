@@ -1,4 +1,26 @@
 {
+  "0.1.18": {
+    "notesSha256": "01c5fcb19684744629f003cb87b0bc25df4112ed55800cc5c4a85611fbb061cf",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Settings panel layout and example fixes",
+          "items": [
+            "The options panel is now wide enough for its labels, with two evenly spaced columns that fit inside the edges.",
+            "The example under Capitalize sentences now reads correctly."
+          ]
+        },
+        "vi": {
+          "headline": "Sửa bố cục bảng cài đặt và ví dụ minh họa",
+          "items": [
+            "Bảng tùy chọn giờ đủ rộng cho các nhãn, với hai cột đều nhau nằm gọn trong khung.",
+            "Ví dụ dưới mục Viết hoa đầu câu giờ hiển thị đúng."
+          ]
+        }
+      }
+    }
+  },
   "0.1.17": {
     "notesSha256": "00297377d3adcbee5140cf1d131a6daf8790ec4cec5d85f033f9ff0dda8e3c43",
     "summary": {
