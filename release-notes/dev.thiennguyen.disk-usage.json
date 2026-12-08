@@ -1,0 +1,106 @@
+{
+  "0.2.2": {
+    "notesSha256": "626469f5b63df30f0ef1ed6a401d5b0f3c1ad1babe68f4190496ea2cb28c085b",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "A clearer store page for Disk Usage",
+          "items": [
+            "The store page now shows six pictures of Disk Usage in action, including the sunburst, 3D map and System Data.",
+            "The page explains what the app does, that it only reads your disk, and how to get started."
+          ]
+        },
+        "vi": {
+          "headline": "Trang giới thiệu Disk Usage rõ ràng hơn",
+          "items": [
+            "Trang giới thiệu nay có sáu hình ảnh Disk Usage khi dùng, gồm biểu đồ tỏa, bản đồ 3D và dữ liệu hệ thống.",
+            "Trang nêu rõ ứng dụng làm gì, chỉ đọc ổ đĩa của bạn và cách bắt đầu sử dụng."
+          ]
+        }
+      }
+    }
+  },
+  "0.2.1": {
+    "notesSha256": "4314a82c5433a0c7d21a611e33f2204c6e233281471fe6f549dbe5f304b49aa1",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Clearer name for space a scan cannot see",
+          "items": [
+            "Space counted as used but outside any folder a scan can reach is now called Not Measured instead of Hidden.",
+            "This covers local snapshots and folders macOS protects, and avoids confusion with hidden files."
+          ]
+        },
+        "vi": {
+          "headline": "Tên rõ hơn cho phần dung lượng mà bản quét không thấy",
+          "items": [
+            "Phần dung lượng tính là đã dùng nhưng nằm ngoài mọi thư mục quét được giờ gọi là Không đo được thay vì Ẩn.",
+            "Phần này gồm bản chụp cục bộ và thư mục macOS bảo vệ, tránh nhầm với tập tin ẩn."
+          ]
+        }
+      }
+    }
+  },
+  "0.2.0": {
+    "notesSha256": "99634a453457f56578d55425a6ac5b03801ed81502529626390247f99d7b32e5",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Sort lists, spin the sunburst, and quicker settings",
+          "items": [
+            "Open Settings or switch the window between System, Light and Dark from the bottom of the sidebar.",
+            "Sort any list by Name, Size, Items or Modified, on several columns at once; right-click a header for more.",
+            "Turn the sunburst with two fingers, the Option key or the compass, and set it upright again.",
+            "Long names in the sunburst now curve along their rings and are trimmed to fit with an ellipsis.",
+            "The sidebar now stays marked on the view you opened, and Developer Files opens straight into Developer.",
+            "Largest Items opens as its finished list, and names stay in their column when a list is too narrow."
+          ]
+        },
+        "vi": {
+          "headline": "Sắp xếp danh sách, xoay biểu đồ và mở cài đặt nhanh",
+          "items": [
+            "Mở Cài đặt hoặc chuyển cửa sổ giữa Hệ thống, Sáng và Tối ngay ở chân thanh bên.",
+            "Sắp xếp danh sách theo Tên, Kích thước, Mục hay Sửa đổi, nhiều cột cùng lúc; nhấp phải tiêu đề để chọn thêm.",
+            "Xoay biểu đồ tròn bằng hai ngón tay, phím Option hoặc la bàn, và đưa về vị trí thẳng đứng.",
+            "Tên dài trong biểu đồ nay uốn theo vòng và được cắt gọn vừa chỗ bằng dấu ba chấm.",
+            "Thanh bên giữ đánh dấu ở mục bạn đang mở, và Tệp Lập trình mở thẳng vào Developer.",
+            "Mục Lớn nhất mở ra như danh sách hoàn chỉnh, và tên vẫn nằm đúng cột khi danh sách quá hẹp."
+          ]
+        }
+      }
+    }
+  },
+  "0.1.0": {
+    "notesSha256": "18d8b902224a21279bfe4bec2dcc00b0417d12e0fbc15f2e98b21eac4165b767",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "See where your disk space went",
+          "items": [
+            "Scan a disk, your home folder or any folder and see what fills it as a sunburst, treemap, 3D map or list.",
+            "An Overview opens on your Mac's disks, how full each is, and what your scans found.",
+            "Hidden Space shows what macOS counts as used but keeps out of sight, like snapshots and System Data.",
+            "See the largest files and folders anywhere, plus what Xcode and other developer tools leave behind.",
+            "A weekly scan shows what grew and what shrank since last week, on a day and time you set.",
+            "A menu bar ring shows how full your startup disk is, and you can Quick Look items or show them in Finder."
+          ]
+        },
+        "vi": {
+          "headline": "Xem dung lượng ổ đĩa đã đi đâu",
+          "items": [
+            "Quét ổ đĩa, thư mục nhà hay thư mục bất kỳ và xem gì chiếm chỗ qua biểu đồ vòng, lưới, bản đồ 3D, danh sách.",
+            "Màn hình tổng quan mở ra với các ổ đĩa, mức đầy của mỗi ổ và kết quả các lần quét.",
+            "Không Gian Ẩn cho thấy phần macOS tính là đã dùng nhưng không hiện, như ảnh chụp nhanh và Dữ liệu Hệ thống.",
+            "Xem các tệp và thư mục lớn nhất ở mọi nơi, cùng những gì Xcode và công cụ lập trình để lại.",
+            "Lần quét hàng tuần cho biết gì tăng, gì giảm so với tuần trước, vào ngày giờ bạn chọn.",
+            "Vòng trên thanh menu hiện mức đầy của ổ khởi động, kèm Quick Look và tùy chọn hiện trong Finder."
+          ]
+        }
+      }
+    }
+  }
+}
