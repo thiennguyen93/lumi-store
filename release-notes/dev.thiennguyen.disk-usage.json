@@ -1,4 +1,26 @@
 {
+  "0.2.3": {
+    "notesSha256": "e18b8ca58729cd058dc5b0062e3fc517c64b65e8d8129d6df6c1e58e0d873d98",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "The panel ring shows free space more clearly",
+          "items": [
+            "The ring in the panel now shows exactly how much space is left, even when only a sliver remains.",
+            "When your disk is nearly full, the ring and the figure beside it turn orange, matching the menu bar icon."
+          ]
+        },
+        "vi": {
+          "headline": "Vòng tròn trên bảng hiển thị dung lượng trống rõ hơn",
+          "items": [
+            "Vòng tròn trên bảng giờ cho thấy chính xác dung lượng còn trống, kể cả khi chỉ còn rất ít.",
+            "Khi ổ đĩa gần đầy, vòng tròn và con số bên cạnh chuyển sang màu cam, giống biểu tượng trên thanh menu."
+          ]
+        }
+      }
+    }
+  },
   "0.2.2": {
     "notesSha256": "626469f5b63df30f0ef1ed6a401d5b0f3c1ad1babe68f4190496ea2cb28c085b",
     "summary": {
