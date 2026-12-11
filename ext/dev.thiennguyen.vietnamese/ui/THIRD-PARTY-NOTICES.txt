@@ -6,6 +6,8 @@ https://github.com/thiennguyen93/lumi-store/tree/main/ext/dev.thiennguyen.vietna
 The typing engine is the core of Gõ Nhanh
 (https://github.com/khaphanspace/gonhanh.org), used under this licence. The
 name Gõ Nhanh is its contributors'; this extension is not endorsed by them.
+The engine here is modified: its word lists are sorted into static arrays
+when it is built instead of being parsed the first time they are used.
 
 BSD 3-Clause License
 

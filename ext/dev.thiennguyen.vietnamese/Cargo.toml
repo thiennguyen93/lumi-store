@@ -1,6 +1,6 @@
 [package]
 name = "lumi-vietnamese-ext"
-version = "0.1.18"
+version = "0.1.19"
 edition = "2021"
 publish = false
 # GPL because the engine carries a word list under the GPL — see
@@ -21,3 +21,9 @@ serde_json = "1"
 # The typing engine: Gõ Nhanh's core, BSD-3-Clause (THIRD-PARTY-NOTICES.md),
 # pinned to the commit this extension was written and measured against.
 gonhanh-core = { git = "https://github.com/khaphanspace/gonhanh.org", rev = "968c1f4e559ff84af799522eb24c2899562a8f88" }
+
+# The engine with its word lists baked into sorted arrays at build time, so a
+# fresh instance per key does not rebuild them on every key — see
+# vendor/gonhanh-core/README.md. Dropped once Gõ Nhanh carries the change.
+[patch."https://github.com/khaphanspace/gonhanh.org"]
+gonhanh-core = { path = "vendor/gonhanh-core" }

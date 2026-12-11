@@ -9,7 +9,9 @@ on the work below.
 The typing engine is the core of Gõ Nhanh
 (https://github.com/khaphanspace/gonhanh.org), used under the BSD 3-Clause
 License below. The name Gõ Nhanh is its contributors'; this extension is
-not endorsed by them.
+not endorsed by them. The copy in `vendor/gonhanh-core` is modified: its word
+lists are sorted into static arrays at build time instead of being parsed on
+first use (`vendor/gonhanh-core/README.md`).
 
 ```
 BSD 3-Clause License

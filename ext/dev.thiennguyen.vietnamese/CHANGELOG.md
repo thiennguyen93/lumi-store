@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.19] - 2026-12-11
+
+### Changed
+
+- Each key you type is answered about twenty times faster: about 0.1 ms instead of about 2 ms. The engine's word lists — Vietnamese, and the English words Keep English looks for — are now built into the extension when it is made, instead of being read again for every key. What you type comes out exactly as before.
+
 ## [0.1.18] - 2026-12-04
 
 ### Fixed

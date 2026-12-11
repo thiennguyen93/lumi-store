@@ -117,7 +117,6 @@ dependencies = [
 [[package]]
 name = "gonhanh-core"
 version = "0.1.0"
-source = "git+https://github.com/khaphanspace/gonhanh.org?rev=968c1f4e559ff84af799522eb24c2899562a8f88#968c1f4e559ff84af799522eb24c2899562a8f88"
 
 [[package]]
 name = "hashbrown"
@@ -186,7 +185,7 @@ dependencies = [
 
 [[package]]
 name = "lumi-vietnamese-ext"
-version = "0.1.18"
+version = "0.1.19"
 dependencies = [
  "gonhanh-core",
  "lumi-extension-api",
