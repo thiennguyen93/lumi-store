@@ -1,4 +1,28 @@
 {
+  "0.3.0": {
+    "notesSha256": "10ef97ecab56219ced1022e685a4bc6e1b1c6292b674041db3f90bfb7f67d56d",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "A welcome tour and a one-press whole-disk scan",
+          "items": [
+            "A welcome tour walks you through the sunburst, treemap, 3D map and list, Full Disk Access and weekly scan.",
+            "You can reopen the tour anytime from Settings under About and from Lumi's About page.",
+            "Scan Whole Disk is now in the sidebar, asking for Full Disk Access if needed and scanning right away."
+          ]
+        },
+        "vi": {
+          "headline": "Hướng dẫn chào mừng và quét toàn ổ đĩa chỉ một chạm",
+          "items": [
+            "Hướng dẫn chào mừng giới thiệu dạng tia, lưới ô, bản đồ 3D, danh sách, quyền truy cập đĩa và lần quét tuần.",
+            "Bạn có thể mở lại hướng dẫn bất cứ lúc nào trong Cài đặt mục Giới thiệu và trên trang Giới thiệu của Lumi.",
+            "Quét Toàn Ổ Đĩa nay nằm ở thanh bên, xin quyền truy cập đĩa khi cần và quét ngay lập tức."
+          ]
+        }
+      }
+    }
+  },
   "0.2.3": {
     "notesSha256": "e18b8ca58729cd058dc5b0062e3fc517c64b65e8d8129d6df6c1e58e0d873d98",
     "summary": {
