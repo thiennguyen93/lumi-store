@@ -4024,10 +4024,19 @@ interface scans {
 
     /// Begin a scan of `root`; answers its id at once, the walk goes on.
     start: func(root: root, options: options) -> result<string, problem>;
+    /// Begin a new scan of held scan `id`'s root with the options it was
+    /// made with, reading only the folders macOS's journal says changed
+    /// since `id` began and copying the rest from it — seconds where a
+    /// whole walk takes minutes. Everything is read when the journal cannot
+    /// say. A scan of its own, with its own id: `id` and its items stay as
+    /// they were, so forget `id` once the new one is done. `start`'s rules
+    /// and answer; `id` must be done. Added in Lumi 1.107.0.
+    refresh: func(id: string) -> result<string, problem>;
     /// Stop a scan. False for one not running.
     cancel: func(id: string) -> result<bool, string>;
     status: func(id: string) -> result<scan-status, string>;
-    /// Every scan you hold, newest first.
+    /// Every scan you hold, newest first — a done one kept since an earlier
+    /// launch of Lumi included (Lumi 1.107.0).
     %list: func() -> result<list<scan-status>, string>;
     /// Let a scan go, stopping it if it walks.
     forget: func(id: string) -> result<_, string>;

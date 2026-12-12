@@ -4837,8 +4837,10 @@ pub mod volumes {
 ///
 /// `start` answers only a press, except for a root you once started from a
 /// press, which a timer or a schedule may start again. One running scan of
-/// yours, at most three held. Hear `events = ["scan"]` for the end of one
-/// ([`changed`](scans::changed)); your pages hear `lumi:scan` while it walks.
+/// yours, at most three held. A done scan is kept past a quit, and
+/// [`refresh`](scans::refresh) makes it again reading only what changed.
+/// Hear `events = ["scan"]` for the end of one ([`changed`](scans::changed));
+/// your pages hear `lumi:scan` while it walks.
 ///
 /// Needs the `file-index` capability and Lumi 1.106.0 — say so with
 /// `min-lumi-version`.
@@ -4893,6 +4895,15 @@ pub mod scans {
         )
     }
 
+    /// Begin a new scan of done scan `id`'s root with the options it was
+    /// made with, reading only the folders macOS's journal says changed
+    /// since `id` began and copying the rest. Answers the new scan's id;
+    /// `id` stays as it was until you forget it. `start`'s rules. Needs
+    /// Lumi 1.107.0.
+    pub fn refresh(id: &str) -> Result<String, Problem> {
+        wit::refresh(id)
+    }
+
     /// Stop scan `id`. False for one not running.
     pub fn cancel(id: &str) -> Result<bool, String> {
         wit::cancel(id)
@@ -4902,7 +4913,8 @@ pub mod scans {
         wit::status(id)
     }
 
-    /// Every scan you hold, newest first.
+    /// Every scan you hold, newest first — those kept since an earlier
+    /// launch of Lumi included (Lumi 1.107.0).
     pub fn list() -> Result<Vec<ScanStatus>, String> {
         wit::list()
     }
