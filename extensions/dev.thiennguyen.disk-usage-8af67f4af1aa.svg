@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="24" fill="none" stroke="#5B95F7" stroke-width="16" stroke-dasharray="45.2 150.8" transform="rotate(-90 32 32)"/>
+  <circle cx="32" cy="32" r="24" fill="none" stroke="#9A7CF2" stroke-width="16" stroke-dasharray="33.2 150.8" stroke-dashoffset="-45.2" transform="rotate(-90 32 32)"/>
+  <circle cx="32" cy="32" r="24" fill="none" stroke="#EE6F96" stroke-width="16" stroke-dasharray="27.1 150.8" stroke-dashoffset="-78.4" transform="rotate(-90 32 32)"/>
+  <circle cx="32" cy="32" r="24" fill="none" stroke="#F4A748" stroke-width="16" stroke-dasharray="21.1 150.8" stroke-dashoffset="-105.5" transform="rotate(-90 32 32)"/>
+  <circle cx="32" cy="32" r="24" fill="none" stroke="#3DBE87" stroke-width="16" stroke-dasharray="24.2 150.8" stroke-dashoffset="-126.6" transform="rotate(-90 32 32)"/>
+</svg>
