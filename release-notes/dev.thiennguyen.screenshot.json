@@ -1,4 +1,68 @@
 {
+  "0.7.5": {
+    "notesSha256": "7d0a8470ae951dc27646aa65132fa46ead8e05c81913b8421fe04fed501b069c",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Fixed a cut-off tooltip in the editor",
+          "items": [
+            "The Copy button's tooltip in the top right corner no longer gets cut off at the window's edge."
+          ]
+        },
+        "vi": {
+          "headline": "Sửa chú thích bị cắt trong trình chỉnh sửa",
+          "items": [
+            "Chú thích của nút Sao chép ở góc trên bên phải không còn bị cắt ở mép cửa sổ."
+          ]
+        }
+      }
+    }
+  },
+  "0.7.4": {
+    "notesSha256": "34abd010d40d00a6d4ae5a8a251eb661c2c242e78f569ffcc1f07068ccb2b617",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Clearer save icon throughout",
+          "items": [
+            "The save action now uses a floppy disk icon in the editor, preview cards, and Settings, not a download arrow."
+          ]
+        },
+        "vi": {
+          "headline": "Biểu tượng lưu rõ ràng hơn",
+          "items": [
+            "Nút lưu giờ dùng biểu tượng đĩa mềm trong trình chỉnh sửa, thẻ xem trước và Cài đặt, thay cho mũi tên tải."
+          ]
+        }
+      }
+    }
+  },
+  "0.7.3": {
+    "notesSha256": "c9a284a45d13798330b8dcd2f72665a3efb2dbfabe643ef4ba6c4c2a5b394b40",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Copy button now closes the editor after copying",
+          "items": [
+            "The editor's Copy button copies your capture and closes the editor. The last capture reopens next time.",
+            "To copy and keep marking up, hold Option while clicking Copy, or press Command C.",
+            "You can turn this off in Settings under Editor, Close after Copy."
+          ]
+        },
+        "vi": {
+          "headline": "Nút Sao chép giờ đóng trình chỉnh sửa sau khi sao chép",
+          "items": [
+            "Nút Sao chép sẽ sao chép ảnh và đóng trình chỉnh sửa. Lần sau ảnh chụp cuối sẽ mở lại.",
+            "Để sao chép mà vẫn tiếp tục đánh dấu, giữ Option khi bấm Sao chép, hoặc nhấn Command C.",
+            "Bạn có thể tắt tính năng này trong Cài đặt, mục Trình chỉnh sửa, Đóng sau khi sao chép."
+          ]
+        }
+      }
+    }
+  },
   "0.7.2": {
     "notesSha256": "84be92476f7ae7b52dd03ebc92219be5f557857dfc0e0c87f5c79d7177dc088f",
     "summary": {
