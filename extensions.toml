@@ -11,7 +11,9 @@
 #                            # output ships as ui/. ui/ itself is then not committed.
 # category = "Productivity"  # the store's shelf for it, one of Productivity,
 #                            # Writing, Windows, Design, Developer, Utilities —
-#                            # decided in review, not by the author
+#                            # decided in review, not by the author; Lumi's
+#                            # Discover shows the shelves in publish.py's
+#                            # CATEGORIES order (categories.json)
 # featured = true            # optional: among the plates turning over at the
 #                            # top of Discover, in this file's order
 # beta = true                # optional: a Beta tag beside its name in Lumi

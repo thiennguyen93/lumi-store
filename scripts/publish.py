@@ -13,7 +13,7 @@ laptop run identically:
       minisign the tarball with the store key
       -- or, for a version the store already serves, the package and
          signature it was first published as (`carried`)
-  -> dist/extensions/{index.json, *.tar.gz, *.tar.gz.sig}
+  -> dist/extensions/{index.json, categories.json, *.tar.gz, *.tar.gz.sig}
 
 `--check` runs everything up to the signature and stops there: every
 entry is validated, built from source and packed, and nothing is signed
@@ -350,6 +350,14 @@ MAX_ICON = 64 * 1024
 # (`manifest::parse_triplet` refuses a `-beta.1` suffix, so a pre-release
 # version would never be offered an update).
 CATEGORIES = ["Productivity", "Writing", "Windows", "Design", "Developer", "Utilities"]
+
+
+def categories_json() -> str:
+    """`categories.json`, published beside the index: the shelves in the
+    order Lumi's Discover shows them — this list's order, so reordering
+    `CATEGORIES` is how the store reorders Discover, with no Lumi release.
+    A file of its own because the index is a bare array every Lumi parses."""
+    return json.dumps(CATEGORIES, indent=2) + "\n"
 # `[extension] screenshots`: a few pictures for the extension's page in
 # Lumi's Extension Store. Store-only — Lumi's manifest reader ignores the
 # key — so the ceilings are the store's: few enough to download on a
@@ -3481,6 +3489,7 @@ def main(check: bool = False, built: "Path | None" = None):
         return
 
     (DIST / "index.json").write_text(json.dumps(index, indent=2) + "\n")
+    (DIST / "categories.json").write_text(categories_json())
     (DIST / "index.html").write_text(page(index))
     # The site root: /lumi-store/ answered 404 while everything lived one
     # directory down, which reads as the whole store being broken. One
