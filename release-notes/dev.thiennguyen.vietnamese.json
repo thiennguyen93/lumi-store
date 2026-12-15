@@ -1,4 +1,32 @@
 {
+  "0.2.0": {
+    "notesSha256": "7e521084eb63911c62a1e924f6bb10e34162bc469da577750500babd5d249154",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Settings reorganized into one clearer page",
+          "items": [
+            "Settings is now a single page, grouped by Typing, Switching, Appearance and More, with your language on top.",
+            "Click the top row to switch between Vietnamese and English, just like fn ⇧ does.",
+            "About and Changelog moved to the dots menu beside the switch.",
+            "The welcome screen, licence and acknowledgements are now at the end of Settings.",
+            "This version needs Lumi 1.112.0 or later."
+          ]
+        },
+        "vi": {
+          "headline": "Sắp xếp lại phần cài đặt thành một trang gọn hơn",
+          "items": [
+            "Cài đặt giờ nằm gọn trong một trang, chia nhóm Gõ, Chuyển, Giao diện và Thêm, với ngôn ngữ ở trên cùng.",
+            "Bấm dòng trên cùng để chuyển giữa tiếng Việt và tiếng Anh, giống như fn ⇧.",
+            "Giới thiệu và Nhật ký thay đổi chuyển sang menu ba chấm cạnh nút chuyển.",
+            "Màn hình chào, giấy phép và lời cảm ơn giờ nằm ở cuối trang Cài đặt.",
+            "Phiên bản này cần Lumi 1.112.0 trở lên."
+          ]
+        }
+      }
+    }
+  },
   "0.1.19": {
     "notesSha256": "e826204a5995baa58d277cc15d809e0a0a80aa5c63ebe168fa1e7cdb9ef58f3b",
     "summary": {
