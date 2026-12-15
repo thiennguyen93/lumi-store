@@ -1,4 +1,5 @@
-/* The Settings tab (settings.html). Lumi embeds it in its Extensions pane with
+/* The extension's whole page (settings.html, `[layout]` in the manifest).
+   Lumi embeds it in its Extensions pane under its toolbar, with
    lumi.css first — its fonts, its colours for both themes, its focus ring — on
    a transparent page with no inset, the pane's column being the inset. So this
    sheet adds only what the page draws, on Lumi's tokens, each with a fallback
@@ -15,7 +16,7 @@
   -webkit-user-select: none;
   cursor: default;
 }
-.settings section + section { margin-top: 22px; }
+.settings section { margin-top: 20px; }
 
 /* Where the tab's body is cut by the pane, the rows fade into it rather than
    ending at a hard edge: at the bottom while there is more below, at the top
@@ -41,26 +42,54 @@
 .settings::after { bottom: 0; background: linear-gradient(transparent, Canvas); }
 .settings.above::before,
 .settings.below::after { opacity: 1; }
-.settings h2 { font-size: 13px; font-weight: 600; margin: 0; }
+.settings h2 { font-size: 13px; font-weight: 600; margin: 0 2px 8px; }
 /* Every control here draws itself. Under `:where()`, as lumi.css's rules are,
    so the classes below win over the reset rather than the other way round. */
 :where(.settings button) { all: unset; box-sizing: border-box; cursor: default; }
 :where(.settings button):focus-visible { outline: 2px solid var(--pick); outline-offset: -2px; }
 
-/* Every setting is one row: what it is on the left, its control on the
-   right. A switch's row is the switch, so the whole card takes the press. */
-.rows { display: grid; gap: 8px; margin-top: 8px; }
+/* Settings in groups, as macOS draws its own: one card per group, a hairline
+   between its rows. Every setting is one row — what it is on the left, its
+   control on the right; a switch's row is the switch, so the whole row
+   takes the press. */
+.group { border-radius: 10px; border: 1px solid var(--line); background: var(--well); overflow: hidden; }
 .row {
-  box-sizing: border-box; display: flex; align-items: center; gap: 11px;
-  padding: 9px 11px; min-height: 54px;
-  border-radius: 10px; border: 1px solid var(--line); background: var(--well);
+  box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 8px 12px; min-height: 44px;
 }
+.row + .row { border-top: 1px solid var(--line); }
 button.row:hover { background: var(--well-up); }
-.row .mark { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--well-up); }
-.row .mark svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Each row's mark, white on a colour of its own, as System Settings draws its rows. */
+.row .mark { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 6px; color: #fff; background: #8e8e93; }
+.row .mark svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mark.gray { background: #8e8e93; }
+.mark.graphite { background: #636366; }
+.mark.orange { background: #ff9f0a; }
+.mark.indigo { background: #5e5ce6; }
+.mark.cyan { background: #32ade6; }
+.mark.teal { background: #30b0c7; }
+.mark.green { background: #34c759; }
+.mark.pink { background: #ff375f; }
+.mark.blue { background: #0a84ff; }
+.mark.amber { background: #ff9f0a; }
+.mark.sky { background: #64d2ff; }
+.mark.red { background: #e0353b; }
 .row .text { flex: 1; min-width: 0; }
-.row b { display: block; font-weight: 500; }
+.row b { display: block; font-weight: 400; }
 .row small { display: block; color: var(--muted); font-size: 11px; line-height: 1.35; }
+
+/* Whether typing is on: the V or E as a key, red while Vietnamese is typed. */
+.row.status { min-height: 52px; }
+.row.status b { font-weight: 600; }
+.row.status .ve {
+  width: 32px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 7px;
+  font-weight: 800; font-size: 15px; color: #fff; background: #e0353b; box-shadow: 0 2px 0 #8d1419;
+  transition: background 0.15s;
+}
+.row.status.off .ve { color: CanvasText; background: var(--well-up); box-shadow: 0 2px 0 var(--line); }
+
+/* A row that opens something: a chevron where a control would be. */
+.row .chevron { flex: none; width: 7px; height: 7px; margin-right: 3px; border-top: 1.5px solid var(--muted); border-right: 1.5px solid var(--muted); transform: rotate(45deg); }
 
 /* A choice of a few, as a segmented control. */
 .seg { flex: none; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; gap: 2px; border-radius: 8px; background: var(--well-up); }

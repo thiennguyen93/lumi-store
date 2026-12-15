@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0] - 2026-12-15
+
+### Changed
+
+- Settings is now one page of its own, in groups: whether you are typing Vietnamese or English at the top, then Typing, Switching, Appearance and More. Click the top row to switch, as fn ⇧ does.
+- The About and Changelog tabs moved to the ⋯ menu beside the switch. Seeing the welcome again, the licence and the acknowledgements are now at the end of the Settings page.
+- Needs Lumi 1.112.0.
+
 ## [0.1.19] - 2026-12-11
 
 ### Changed

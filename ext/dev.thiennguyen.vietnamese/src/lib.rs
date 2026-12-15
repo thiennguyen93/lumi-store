@@ -291,32 +291,6 @@ pub fn menu_label(language: Option<&str>) -> &'static str {
     }
 }
 
-/// The names of the extension's own tabs in Settings — Settings, About and
-/// Changelog, in the order `[tabs] order` draws them — in the display
-/// language: Vietnamese unless it says English, where `None` puts back the
-/// manifest's English names and Lumi's own Changelog. Not the Shortcuts tab:
-/// it is hidden, its key recorded on the Settings tab, and Lumi refuses a
-/// label for a tab the manifest does not draw, which would fail the whole
-/// run.
-pub fn tab_labels(language: Option<&str>) -> [(&'static str, Option<&'static str>); 3] {
-    let vi = language != Some("en");
-    [
-        (":settings", vi.then_some("Cài đặt")),
-        (":about", vi.then_some("Giới thiệu")),
-        (":changelog", vi.then_some("Nhật ký thay đổi")),
-    ]
-}
-
-/// Name the tabs in the display language. Lumi keeps a label across restarts
-/// and updates, and the same one again is no change, so this runs where the
-/// language may be new: install, update, and a save from the Settings tab.
-fn label_tabs() -> Result<(), String> {
-    for (tab, label) in tab_labels(lumi::setting("language").as_deref()) {
-        lumi::set_tab_label(tab, label)?;
-    }
-    Ok(())
-}
-
 /// The menu a right-click on the V or E opens — VoiceOver's way in, the
 /// popover being the click's ([`popover_state`]): the switch, the typing method, the engine's
 /// switches, the extension's own Settings… and, last, Quit — which switches
@@ -550,18 +524,24 @@ fn draw_menu() -> Result<(), String> {
     menu::set_rows(&menu_entries(on, &settings))?;
     // The popover, when it is up, shows the same; `false` when it is not.
     let _ = lumi::post(POPOVER, &popover_now(on, &settings).to_string());
-    // And the Settings tab, whose Menu bar icon choices show the V or E the
-    // menu bar shows; `false` when it is not up, which asks again on load.
+    // And the extension's page, whose typing row and Menu bar icon choices
+    // show the V or E the menu bar shows; `false` when it is not up, which
+    // asks again on load.
     let _ = lumi::post(SETTINGS_TAB, &typing_said(on).to_string());
     Ok(())
 }
 
-/// The Settings tab, as `lumi::post` and `run_ui` name it.
-const SETTINGS_TAB: &str = ":settings";
+/// The extension's whole page (`[layout] mode = "page"`, ui/settings.html),
+/// as `lumi::post` and `run_ui` name it.
+pub const SETTINGS_TAB: &str = ":layout";
 
-/// What the Settings tab sends (`POST /__lumi__/call`) to learn whether
-/// typing is on, as it loads and as it comes back into view.
+/// What the page sends (`POST /__lumi__/call`) to learn whether typing is
+/// on, as it loads and as it comes back into view.
 const TYPING_ASKED: &str = "typing";
+
+/// What the page sends when its typing row is pressed: the switch moved as
+/// the shortcut moves it ([`toggle`]), answered with what stands.
+const TOGGLE_ASKED: &str = "toggle";
 
 /// Whether typing is on, as the Settings tab is told it: answered to
 /// [`TYPING_ASKED`] and posted whenever the V or E is drawn again, so its
@@ -604,37 +584,31 @@ const APPEARANCE_CHANGED: &str = "appearance";
 /// asks for the V or E to be drawn in the new look.
 const ICON_CHANGED: &str = "icon";
 
-/// What the Settings tab sends (`POST /__lumi__/call`) after it saves a new
-/// display language. Nothing tells a component its settings changed, and the
-/// menu row is drawn from the stored tree until somebody draws it again, so
-/// the page asks for it to be drawn in the new language, and the tabs named
-/// in it.
+/// What the page sends (`POST /__lumi__/call`) after it saves a new display
+/// language. Nothing tells a component its settings changed, and the menu
+/// row is drawn from the stored tree until somebody draws it again, so the
+/// page asks for it to be drawn in the new language.
 const LANGUAGE_CHANGED: &str = "language";
 
-/// What the About tab and its acknowledgements sheet send when the person
-/// presses one of their links, and where each leads: the extension's page in
-/// the store (the manifest's `homepage`), its developer's mail, website and
-/// GitHub, the typing engine's repository — "Powered by the Gõ Nhanh
-/// engine", with a link to it, is the credit its author asked for — and the
-/// projects the engine's word list comes from. The pages may not leave
-/// their own files, so the component opens the address in the browser or the
-/// mail app — a press, which costs no capability — and only these addresses,
+/// What the acknowledgements sheet sends when the person presses one of its
+/// links, and where each leads: the typing engine's repository — "Powered
+/// by the Gõ Nhanh engine", with a link to it, is the credit its author
+/// asked for — and the projects the engine's word list comes from. The
+/// store page and the developer's site are Lumi's About's, in ⋯. The sheet
+/// may not leave its own files, so the component opens the address in the
+/// browser — a press, which costs no capability — and only these addresses,
 /// never one a page names.
-const ABOUT_LINKS: [(&str, &str); 7] = [
-    ("homepage", "https://lumikeys.app/extensions/dev.thiennguyen.vietnamese/"),
-    ("contact", "mailto:hi@thiennguyen.dev"),
-    ("developer-site", "https://thiennguyen.dev"),
-    ("developer-github", "https://github.com/thiennguyen93"),
+const ABOUT_LINKS: [(&str, &str); 3] = [
     ("engine", "https://github.com/khaphanspace/gonhanh.org"),
     ("hunspell", "https://github.com/1ec5/hunspell-vi"),
     ("aspell", "https://ftp.gnu.org/gnu/aspell/dict/vi/"),
 ];
 
-/// The windows a link of [`ABOUT_LINKS`] may be asked from: the About tab,
-/// and the acknowledgements sheet it opens (`[[sheet]]` notices).
-const ABOUT_WINDOWS: [&str; 2] = [":about", ":sheet:notices"];
+/// The window a link of [`ABOUT_LINKS`] may be asked from: the
+/// acknowledgements sheet the page opens (`[[sheet]]` notices).
+const ABOUT_WINDOWS: [&str; 1] = [":sheet:notices"];
 
-/// Where an About tab or acknowledgements link leads, by the word the page
+/// Where an acknowledgements link leads, by the word the page
 /// sends.
 fn about_link(request: &str) -> Option<&'static str> {
     ABOUT_LINKS.iter().find(|(word, _)| *word == request).map(|(_, url)| *url)
@@ -708,19 +682,23 @@ impl Guest for VietnameseTyping {
         if let Some(id) = menu::pressed(&window, &request) {
             return pressed(&id).map(|()| String::new());
         }
-        if window == ":settings" && request == LANGUAGE_CHANGED {
-            return draw_menu().and_then(|()| label_tabs()).map(|()| String::new());
+        if window == SETTINGS_TAB && request == LANGUAGE_CHANGED {
+            return draw_menu().map(|()| String::new());
         }
-        if window == ":settings" && request == APPEARANCE_CHANGED {
+        if window == SETTINGS_TAB && request == APPEARANCE_CHANGED {
             return apply_appearance().map(|()| String::new());
         }
         if window == SETTINGS_TAB && request == TYPING_ASKED {
             return Ok(typing_said(text_input::enabled()?).to_string());
         }
-        if window == ":settings" && request == ICON_CHANGED {
+        if window == SETTINGS_TAB && request == TOGGLE_ASKED {
+            toggle()?;
+            return Ok(typing_said(text_input::enabled()?).to_string());
+        }
+        if window == SETTINGS_TAB && request == ICON_CHANGED {
             return draw_item(text_input::enabled()?, &lumi::settings()).map(|()| String::new());
         }
-        if window == ":settings" && request == PREVIEW_SOUND {
+        if window == SETTINGS_TAB && request == PREVIEW_SOUND {
             switch_sound(true);
             return Ok(String::new());
         }
@@ -744,7 +722,7 @@ impl Guest for VietnameseTyping {
                     menu::set_shown(false)?;
                 }
                 let look = apply_appearance();
-                draw_menu().and_then(|()| label_tabs()).and(look)
+                draw_menu().and(look)
             }
             Lifecycle::Uninstalling => Ok(()),
         }
@@ -1270,22 +1248,20 @@ mod tests {
     }
 
     #[test]
-    fn the_about_tab_opens_only_its_own_links() {
-        assert_eq!(about_link("homepage"), Some("https://lumikeys.app/extensions/dev.thiennguyen.vietnamese/"));
-        assert_eq!(about_link("contact"), Some("mailto:hi@thiennguyen.dev"));
-        assert_eq!(about_link("developer-site"), Some("https://thiennguyen.dev"));
-        assert_eq!(about_link("developer-github"), Some("https://github.com/thiennguyen93"));
+    fn the_acknowledgements_open_only_their_own_links() {
         assert_eq!(about_link("engine"), Some("https://github.com/khaphanspace/gonhanh.org"));
+        // The store page is Lumi's About's to link to now.
+        assert_eq!(about_link("homepage"), None);
         assert!(about_link("hunspell").is_some() && about_link("aspell").is_some());
         // Anything else a page sends opens nothing, a URL included.
         assert_eq!(about_link("https://example.com"), None);
         assert_eq!(about_link(""), None);
     }
 
-    /// Every link the About tab and its sheet send is one the component
-    /// opens — or the Welcome, which it opens again — and every sheet the
-    /// tab opens is one the manifest declares: a word the component does
-    /// not know would be a dead press.
+    /// Every link the page and its sheet send is one the component opens —
+    /// or the Welcome, which it opens again — and every sheet the page opens
+    /// is one the manifest declares: a word the component does not know
+    /// would be a dead press.
     #[test]
     fn the_about_pages_ask_only_for_what_exists() {
         let quoted = |page: &'static str, attribute: &str| -> Vec<&'static str> {
@@ -1297,33 +1273,26 @@ mod tests {
                 })
                 .collect()
         };
-        let about = include_str!("../ui/about.html");
+        let page = include_str!("../ui/settings.html");
         let sheet = include_str!("../ui/document.html");
-        let opened: Vec<&str> = quoted(about, "data-open").into_iter().chain(quoted(sheet, "data-open")).collect();
-        assert!(opened.len() >= 7, "{opened:?}");
-        assert!(opened.contains(&"welcome"), "the About tab no longer opens the Welcome again");
-        for word in opened {
-            let known = about_link(word).is_some() || welcome::asked(":about", word) == Some(welcome::Ask::Open);
+        let opened: Vec<&str> = quoted(page, "data-open").into_iter().chain(quoted(sheet, "data-open")).collect();
+        assert!(opened.len() >= 4, "{opened:?}");
+        assert!(opened.contains(&"welcome"), "the page no longer opens the Welcome again");
+        for word in quoted(sheet, "data-open") {
+            assert!(about_link(word).is_some(), "the sheet opens {word:?}, which ABOUT_LINKS does not answer");
+        }
+        for word in quoted(page, "data-open") {
+            let known = welcome::asked(SETTINGS_TAB, word) == Some(welcome::Ask::Open);
             assert!(known, "a page opens {word:?}, which neither ABOUT_LINKS nor the Welcome answers");
         }
         let manifest = include_str!("../manifest.toml");
-        for name in quoted(about, "data-sheet") {
-            assert!(manifest.contains(&format!("[[sheet]]\nname = \"{name}\"")), "the About tab opens the undeclared sheet {name:?}");
+        let sheets = quoted(page, "data-sheet");
+        assert_eq!(sheets, ["licence", "notices"]);
+        for name in sheets {
+            assert!(manifest.contains(&format!("[[sheet]]\nname = \"{name}\"")), "the page opens the undeclared sheet {name:?}");
         }
         // The engine's licence is read from the notices file the sheet ships.
         let notices = include_str!("../ui/THIRD-PARTY-NOTICES.txt");
         assert!(notices.contains("BSD 3-Clause License") && notices.contains("SUCH DAMAGE."));
-    }
-
-    #[test]
-    fn the_tabs_are_named_in_the_display_language() {
-        let vietnamese =
-            [(":settings", Some("Cài đặt")), (":about", Some("Giới thiệu")), (":changelog", Some("Nhật ký thay đổi"))];
-        assert_eq!(tab_labels(Some("vi")), vietnamese);
-        assert_eq!(tab_labels(None), vietnamese);
-        // English is the manifest's own names, put back.
-        assert_eq!(tab_labels(Some("en")), [(":settings", None), (":about", None), (":changelog", None)]);
-        // Held to Lumi's 24 characters.
-        assert!(vietnamese.iter().all(|(_, label)| label.unwrap().chars().count() <= 24));
     }
 }

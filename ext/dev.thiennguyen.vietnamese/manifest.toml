@@ -6,13 +6,12 @@
 [extension]
 id = "dev.thiennguyen.vietnamese"
 name = "Lumi Gõ tiếng Việt"
-version = "0.1.19"
+version = "0.2.0"
 description = "Vietnamese typing for your Mac, with Telex or VNI and no input method to install."
 author = "Thien Nguyen"
 summary = "Type Vietnamese in any app with Telex (tieengs → tiếng) or VNI (tie61ng → tiếng), switched on and off from Lumi's menu bar or a shortcut you choose, and remembered for each app. Every key you type passes through it to become Vietnamese, and nothing else: it holds no network access, keeps no keys, and Lumi lets it change only the word you are typing."
-# The extension's own page in the store, which the About tab links to as
-# well (`ABOUT_LINKS` in src/lib.rs). It is there once the extension is
-# listed.
+# The extension's own page in the store, which Lumi's About links to. It is
+# there once the extension is listed.
 homepage = "https://lumikeys.app/extensions/dev.thiennguyen.vietnamese/"
 # The store's pictures, 1280 × 800: promo pages drawn round the extension's
 # own pages (scripts/preview/promo/dev.thiennguyen.vietnamese.json, its
@@ -31,7 +30,9 @@ video = "https://youtu.be/qhMTPz81R3w"
 # 1.89.0: the `launcher` capability and `[launcher]` below — the app in
 # Applications — which an older Lumi refuses. What set the floor before it
 # is said above.
-min-lumi-version = "1.89.0"
+# 1.112.0: `[layout] mode = "page"` below — the extension drawing its whole
+# page under Lumi's toolbar — which an older Lumi refuses.
+min-lumi-version = "1.112.0"
 # `text-input`: every key of the word, answered in a sealed run. The review
 # sheet says it loudest and adds a warning; Lumi refuses it beside
 # `network` or `ai`, and this extension holds neither.
@@ -83,8 +84,8 @@ icon = "languages"
 # Vietnamese typists know from UniKey's Ctrl+Shift, with fn because nothing
 # types with it held. Measured: no setting of the 🌐 key acts on it. A
 # keyboard that never sends fn — many that are not Apple's — takes another
-# key on the Settings tab; an install from before this kept ⌃⇧V, and the
-# Settings tab offers fn ⇧ with one press.
+# key on the extension's page; an install from before this kept ⌃⇧V, and
+# the page offers fn ⇧ with one press.
 [[shortcut]]
 command = "toggle"
 key = "tap+fn+shift"
@@ -105,7 +106,7 @@ resizable = false
 maximizable = false
 
 # What a click on the V or E opens, under it (Lumi 1.61.0): the switch, Telex
-# or VNI and the Settings tab's switches, as tiles. The menu above answers a
+# or VNI and the page's switches, as tiles. The menu above answers a
 # right-click — and VoiceOver, which presses the item rather than clicking it.
 # Kept loaded between openings and loaded ahead as Lumi starts, so it is up
 # at once, the first click included; its page fits the panel to what it
@@ -203,7 +204,7 @@ default = "true"
 # How the V and E in the menu bar are drawn: the bare letter, which most
 # Vietnamese input methods show and is the default; the letter in a key drawn
 # as its border; or a key with the letter cut out, the only look before
-# 0.1.17. Only on the Settings tab: the menu and
+# 0.1.17. Only on the extension's page: the menu and
 # the popover hold the typing's switches, not its looks.
 [[settings]]
 name = "menuBarIcon"
@@ -225,7 +226,7 @@ label = "V or E in a filled box"
 
 # The popover's look, on its own: Lumi's Appearance, or light or dark for it
 # alone (`lumi::set_theme`). Its glass and its page both follow it. Only on
-# the Settings tab — the menu and the popover hold the typing's switches.
+# the extension's page — the menu and the popover hold the typing's switches.
 [[settings]]
 name = "popoverAppearance"
 label = "Popover appearance"
@@ -245,8 +246,8 @@ value = "dark"
 label = "Dark"
 
 # The licence and the acknowledgements, each read in a sheet over Lumi's
-# window from the About tab's Licence and Acknowledgements rows. One page for
-# both (ui/document.html), told by the About tab which it shows; the title is
+# window from the page's Licence and Acknowledgements rows. One page for
+# both (ui/document.html), told by the page which it shows; the title is
 # each sheet's accessible name, under Lumi's frame naming the extension.
 [[sheet]]
 name = "licence"
@@ -262,34 +263,28 @@ width = 486
 height = 480
 title = "Acknowledgements"
 
-# The tabs in the order the page draws them: Settings, About, then the
-# Changelog last, after About rather than before it as Lumi would. Lumi
-# 1.61.0's `order`, which the `min-lumi-version` above already asks for.
-[tabs]
-order = ["settings", "about", "changelog"]
-
-# The Settings tab is the extension's own page (ui/settings.html) rather
-# than Lumi's form, so it can be read in either display language. The
-# declarations above still decide what is stored, and Lumi holds every save
-# to them. Written last, since a table ends the one before it. The page
-# opens on it (`default`): choosing how to type is what somebody comes here
-# for, and About says nothing they need twice.
-[tabs.settings]
+# The extension draws its whole page (ui/settings.html, Lumi 1.112.0): no
+# banner and no tab bar of Lumi's, since the page is the settings and a
+# header of its own would only say the name Lumi's toolbar already says.
+# Lumi keeps who the extension is and what can be done to it in its toolbar
+# — the name, the version, Permissions, the switch — and puts its own About
+# and the Changelog in ⋯, each opening as a sheet. What the extension's own
+# About held that Lumi's does not — the Welcome again, the licence and the
+# acknowledgements — is the page's last group. The declarations above still
+# decide what is stored, and Lumi holds every save to them.
+[layout]
+mode = "page"
 page = "settings.html"
-default = true
 
-# The About tab is the extension's own page too (ui/about.html): what it can
-# reach, its author, its links and its licence, as cards, in English whatever
-# the display language. Lumi keeps its header around the page — the name,
-# the description, the version, the switch and Permissions — so what it
-# reaches is still shown in Lumi's words.
-[tabs.about]
-page = "about.html"
+# Lumi's Settings form, hidden: the page above is the settings, in either
+# display language, and the same switches again under ⋯ would be a second
+# place to look.
+[tabs.settings]
+hidden = true
 
 # Lumi's Shortcuts tab, hidden: the toggle's key — the `[[shortcut]]` above —
-# is recorded and changed on the Settings tab, under General, the one place
-# it is set, as Clipboard Manager's and Selection Bar's are. The same key,
-# kept by Lumi in every profile. Left out of `[tabs] order`, which may not
-# name a hidden tab.
+# is recorded and changed on the page, under Typing, the one place it is
+# set, as Clipboard Manager's and Selection Bar's are. The same key, kept by
+# Lumi in every profile.
 [tabs.shortcuts]
 hidden = true

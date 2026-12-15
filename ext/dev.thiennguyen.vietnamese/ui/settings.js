@@ -1,4 +1,5 @@
-// The Settings tab (settings.html): reads the settings from Lumi, draws them
+// The extension's whole page (settings.html, `[layout]` in the manifest):
+// whether typing is on, and every setting. Reads the settings from Lumi, draws them
 // in the display language the person chose, and saves each change as it is
 // made. An extension page may run no inline script (its CSP is
 // `default-src 'self'`), so this is a file of its own.
@@ -8,7 +9,10 @@
 // so somebody who cannot read the one on screen still finds theirs.
 const WORDS = {
   vi: {
-    generalTitle: "Chung",
+    typingOn: "Đang gõ tiếng Việt",
+    typingOnSays: "Bấm để chuyển sang gõ tiếng Anh.",
+    typingOff: "Đang gõ tiếng Anh",
+    typingOffSays: "Bấm để chuyển sang gõ tiếng Việt.",
     langName: "Ngôn ngữ hiển thị",
     langOther: "Display language",
     iconName: "Biểu tượng trên menu bar",
@@ -20,8 +24,7 @@ const WORDS = {
     lookSystem: "Hệ thống",
     lookLight: "Sáng",
     lookDark: "Tối",
-    shortcutTitle: "Phím tắt",
-    keyName: "Bật hoặc tắt gõ tiếng Việt",
+    keyName: "Phím tắt bật/tắt",
     typingTitle: "Gõ phím",
     methodName: "Kiểu gõ",
     toneName: "Đặt dấu kiểu mới",
@@ -36,9 +39,21 @@ const WORDS = {
     appSays: "Mỗi ứng dụng giữ lựa chọn riêng.",
     soundName: "Âm báo khi chuyển",
     soundSays: "Một tiếng ngắn khi bật hoặc tắt gõ tiếng Việt.",
+    switchTitle: "Bật / tắt",
+    looksTitle: "Giao diện",
+    moreTitle: "Thêm",
+    welcomeName: "Xem lại hướng dẫn",
+    welcomeSays: "Ngôn ngữ, kiểu gõ, phím tắt và nơi các phím bạn gõ đi qua.",
+    licenceName: "Giấy phép",
+    licenceSays: "Mã nguồn mở theo GNU GPL.",
+    noticesName: "Ghi công",
+    noticesSays: "Bộ gõ Gõ Nhanh và các danh sách từ.",
   },
   en: {
-    generalTitle: "General",
+    typingOn: "Typing Vietnamese",
+    typingOnSays: "Click to switch to English.",
+    typingOff: "Typing English",
+    typingOffSays: "Click to switch to Vietnamese.",
     langName: "Display language",
     langOther: "Ngôn ngữ hiển thị",
     iconName: "Menu bar icon",
@@ -50,8 +65,7 @@ const WORDS = {
     lookSystem: "System",
     lookLight: "Light",
     lookDark: "Dark",
-    shortcutTitle: "Shortcut",
-    keyName: "Switch Vietnamese typing on or off",
+    keyName: "Shortcut to switch",
     typingTitle: "Typing",
     methodName: "Typing method",
     toneName: "Place tone marks the modern way",
@@ -66,6 +80,15 @@ const WORDS = {
     appSays: "Each app keeps its own choice.",
     soundName: "Play a sound when switching",
     soundSays: "A short sound as Vietnamese typing turns on or off.",
+    switchTitle: "Switching",
+    looksTitle: "Appearance",
+    moreTitle: "More",
+    welcomeName: "See the welcome again",
+    welcomeSays: "Language, typing method, shortcut and where the keys you type go.",
+    licenceName: "Licence",
+    licenceSays: "Open source under the GNU GPL.",
+    noticesName: "Acknowledgements",
+    noticesSays: "The Gõ Nhanh engine and the word lists.",
   },
 };
 
@@ -219,6 +242,14 @@ function draw() {
   for (const row of document.querySelectorAll("[data-switch]")) {
     row.setAttribute("aria-checked", String(state[row.dataset.switch]));
   }
+  // Whether typing is on, as the menu bar's V or E says it. Unknown reads as
+  // on, as the icon choices do.
+  const on = typing !== false;
+  typingRow.setAttribute("aria-checked", String(on));
+  typingRow.classList.toggle("off", !on);
+  document.getElementById("typing-letter").textContent = on ? "V" : "E";
+  document.getElementById("typing-name").textContent = on ? words.typingOn : words.typingOff;
+  document.getElementById("typing-says").textContent = on ? words.typingOnSays : words.typingOffSays;
   // Shown only once there is something true to show: drawn before the first
   // read, somebody who chose English would see the Vietnamese defaults flash.
   shortcut.draw();
@@ -247,6 +278,51 @@ for (const group of document.querySelectorAll("[data-group]")) {
 
 for (const row of document.querySelectorAll("[data-switch]")) {
   row.addEventListener("click", () => save(row.dataset.switch, !state[row.dataset.switch]));
+}
+
+// ---- Whether typing is on -------------------------------------------------
+
+// The row switches typing as the shortcut and the popover do: the component
+// moves it (`TOGGLE_ASKED` in src/lib.rs), plays the sound if asked for and
+// remembers it for the app, and answers what stands. Drawn at once, and put
+// back if the component refused.
+const typingRow = document.getElementById("typing");
+typingRow.addEventListener("click", async () => {
+  const before = typing;
+  typing = typing === false;
+  draw();
+  try {
+    const answer = await fetch("/__lumi__/call", { method: "POST", body: "toggle" });
+    const said = answer.ok ? await answer.json() : null;
+    typing = typeof said?.typing === "boolean" ? said.typing : before;
+  } catch {
+    typing = before;
+  }
+  draw();
+});
+
+// ---- More -----------------------------------------------------------------
+
+// The Welcome again, opened by the component (src/welcome.rs): the page may
+// not open a window of its own.
+for (const link of document.querySelectorAll("[data-open]")) {
+  link.addEventListener("click", () => {
+    fetch("/__lumi__/call", { method: "POST", body: link.dataset.open }).catch(() => {});
+  });
+}
+
+// The licence and the acknowledgements ship beside this page, each read in a
+// sheet over Lumi's window (`[[sheet]]` licence and notices, document.html):
+// followed as a link, a file would take the page over, unstyled, with no way
+// back. The sheet is told which it shows; nothing comes back.
+for (const button of document.querySelectorAll("[data-sheet]")) {
+  button.addEventListener("click", () => {
+    fetch("/__lumi__/sheet", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: button.dataset.sheet, data: { doc: button.dataset.sheet } }),
+    }).catch(() => {});
+  });
 }
 
 // ---- The shortcut ---------------------------------------------------------

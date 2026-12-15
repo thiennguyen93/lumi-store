@@ -1,35 +1,102 @@
 <!doctype html>
-<!-- The Settings tab under Settings → Extensions → Lumi Gõ tiếng Việt, drawn by
-     the extension in place of Lumi's form (`[tabs.settings]` in the manifest),
-     so it can be read in Vietnamese or English (`language`). The words below
-     are the Vietnamese ones, the default; settings.js writes either language
-     over them once the settings are read. -->
+<!-- The extension's whole page under Settings → Extensions → Lumi Gõ tiếng
+     Việt (`[layout] mode = "page"` in the manifest): Lumi draws the name,
+     version, permissions, switch and ⋯ in its toolbar, with About and the
+     Changelog in ⋯, and this page draws everything under it — no header of
+     its own, since Lumi's toolbar already names the extension. Grouped rows,
+     as macOS draws its own settings: whether typing is on, then the typing,
+     the switching, the looks and, last, what About used to hold that Lumi's
+     own About does not — the Welcome again, the licence and the credits. The
+     words below are the Vietnamese ones, the default; settings.js writes
+     either language over them once the settings are read. -->
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <title>Lumi Gõ tiếng Việt settings</title>
+  <title>Lumi Gõ tiếng Việt</title>
   <link rel="stylesheet" href="/__lumi__/lumi.css">
   <link rel="stylesheet" href="settings.css">
 </head>
 <body>
   <div class="settings" hidden>
+    <!-- Whether typing is on, as the V or E in the menu bar says it; the row
+         is the switch, pressed as the shortcut or the popover would press it
+         (`TOGGLE_ASKED` in src/lib.rs). -->
+    <div class="group">
+      <button type="button" role="switch" class="row status" id="typing" aria-labelledby="typing-name" aria-describedby="typing-says">
+        <span class="ve" aria-hidden="true" id="typing-letter">V</span>
+        <span class="text"><b id="typing-name" data-t="typingOn">Đang gõ tiếng Việt</b><small id="typing-says" data-t="typingOnSays">Bấm để chuyển sang gõ tiếng Anh.</small></span>
+        <span class="toggle" aria-hidden="true"></span>
+      </button>
+    </div>
+
     <section>
-      <h2 data-t="generalTitle">Chung</h2>
-      <div class="rows">
+      <h2 data-t="typingTitle">Gõ phím</h2>
+      <div class="group">
         <div class="row">
-          <span class="mark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span>
-          <span class="text"><b id="lang-name" data-t="langName">Ngôn ngữ hiển thị</b><small data-t="langOther">Display language</small></span>
-          <div class="seg" role="radiogroup" aria-labelledby="lang-name" data-group="language">
-            <button type="button" role="radio" data-value="vi" lang="vi">Tiếng Việt</button>
-            <button type="button" role="radio" data-value="en" lang="en">English</button>
+          <span class="mark gray"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01"/><path d="M10 8h.01"/><path d="M14 8h.01"/><path d="M18 8h.01"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/><path d="M7 16h10"/></svg></span>
+          <span class="text"><b id="method-name" data-t="methodName">Kiểu gõ</b></span>
+          <div class="seg" role="radiogroup" aria-labelledby="method-name" data-group="method">
+            <button type="button" role="radio" data-value="telex">Telex</button>
+            <button type="button" role="radio" data-value="vni">VNI</button>
           </div>
         </div>
+        <!-- The toggle's own key (`[[shortcut]]`), recorded here rather than
+             on Lumi's Shortcuts tab, which the manifest hides. shortcut.js
+             draws the line under it and the recorder, as it does on the
+             Welcome. -->
+        <div class="row">
+          <span class="mark graphite"><svg viewBox="0 0 24 24"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></svg></span>
+          <span class="text"><b id="key-name" data-t="keyName">Phím tắt bật/tắt</b><small id="key-says"></small></span>
+          <div class="recorder" id="recorder"></div>
+        </div>
+        <button type="button" role="switch" class="row" data-switch="modernTone" aria-labelledby="tone-name" aria-describedby="tone-says">
+          <span class="mark orange"><svg viewBox="0 0 24 24"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg></span>
+          <span class="text"><b id="tone-name" data-t="toneName">Đặt dấu kiểu mới</b><small id="tone-says" data-t="toneSays">hoà, thuý thay vì hòa, thúy.</small></span>
+          <span class="toggle" aria-hidden="true"></span>
+        </button>
+        <button type="button" role="switch" class="row" data-switch="escRestore" aria-labelledby="esc-name" aria-describedby="esc-says">
+          <span class="mark indigo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></svg></span>
+          <span class="text"><b id="esc-name" data-t="escName">Esc trả lại phím đã gõ</b><small id="esc-says" data-t="escSays">Nhấn Esc ngay sau một từ để lấy lại đúng các phím: tiếng → tieengs.</small></span>
+          <span class="toggle" aria-hidden="true"></span>
+        </button>
+        <button type="button" role="switch" class="row" data-switch="englishRestore" aria-labelledby="eng-name" aria-describedby="eng-says">
+          <span class="mark cyan"><svg viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg></span>
+          <span class="text"><b id="eng-name" data-t="engName">Giữ nguyên từ tiếng Anh</b><small id="eng-says" data-t="engSays">Những từ như “with” hay “text” được để nguyên như bạn gõ.</small></span>
+          <span class="toggle" aria-hidden="true"></span>
+        </button>
+        <button type="button" role="switch" class="row" data-switch="autoCapitalize" aria-labelledby="cap-name" aria-describedby="cap-says">
+          <span class="mark teal"><svg viewBox="0 0 24 24"><path d="m3 15 4-8 4 8"/><path d="M4 13h6"/><circle cx="18" cy="12" r="3"/><path d="M21 9v6"/></svg></span>
+          <span class="text"><b id="cap-name" data-t="capName">Tự viết hoa đầu câu</b><small id="cap-says" data-t="capSays">Sau dấu chấm, chấm than, chấm hỏi hay xuống dòng: “ok. ban” thành “ok. Ban”.</small></span>
+          <span class="toggle" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-t="switchTitle">Bật / tắt</h2>
+      <div class="group">
+        <button type="button" role="switch" class="row" data-switch="perApp" aria-labelledby="app-name" aria-describedby="app-says">
+          <span class="mark green"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></span>
+          <span class="text"><b id="app-name" data-t="appName">Nhớ bật hay tắt cho từng ứng dụng</b><small id="app-says" data-t="appSays">Mỗi ứng dụng giữ lựa chọn riêng.</small></span>
+          <span class="toggle" aria-hidden="true"></span>
+        </button>
+        <button type="button" role="switch" class="row" data-switch="switchSound" aria-labelledby="sound-name" aria-describedby="sound-says">
+          <span class="mark pink"><svg viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg></span>
+          <span class="text"><b id="sound-name" data-t="soundName">Âm báo khi chuyển</b><small id="sound-says" data-t="soundSays">Một tiếng ngắn khi bật hoặc tắt gõ tiếng Việt.</small></span>
+          <span class="toggle" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-t="looksTitle">Giao diện</h2>
+      <div class="group">
         <!-- How the V and E in the menu bar are drawn (`menuBarIcon`): each
              choice is the letter the menu bar shows now — V while typing is
              on, E while it is off; settings.js swaps the path (`GLYPHS`) —
              named for a screen reader in the display language (`data-label`). -->
         <div class="row">
-          <span class="mark"><svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/></svg></span>
+          <span class="mark blue"><svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/></svg></span>
           <span class="text"><b id="icon-name" data-t="iconName">Biểu tượng trên menu bar</b></span>
           <div class="seg" role="radiogroup" aria-labelledby="icon-name" data-group="menuBarIcon">
             <button type="button" role="radio" data-value="letter" data-label="iconLetter" aria-label="Chữ V/E"><svg class="glyph" viewBox="0 0 16 18" aria-hidden="true"><path data-glyph="letter" d="M2.4 3.5L4.67 3.5L8 11.65L11.33 3.5L13.6 3.5L9.1 14.5L6.9 14.5Z"/></svg></button>
@@ -38,7 +105,7 @@
           </div>
         </div>
         <div class="row">
-          <span class="mark"><svg viewBox="0 0 24 24"><path d="M12 8a2.83 2.83 0 0 0 4 4 4 4 0 1 1-4-4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.3 17.7-1.4 1.4"/><path d="m19.1 4.9-1.4 1.4"/></svg></span>
+          <span class="mark amber"><svg viewBox="0 0 24 24"><path d="M12 8a2.83 2.83 0 0 0 4 4 4 4 0 1 1-4-4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.3 17.7-1.4 1.4"/><path d="m19.1 4.9-1.4 1.4"/></svg></span>
           <span class="text"><b id="look-name" data-t="lookName">Giao diện popover</b><small data-t="lookSays">Khung mở ra khi bấm V hoặc E trên menu bar.</small></span>
           <div class="seg" role="radiogroup" aria-labelledby="look-name" data-group="popoverAppearance">
             <button type="button" role="radio" data-value="system" data-t="lookSystem">Hệ thống</button>
@@ -46,63 +113,38 @@
             <button type="button" role="radio" data-value="dark" data-t="lookDark">Tối</button>
           </div>
         </div>
-      </div>
-    </section>
-
-    <!-- The toggle's own key (`[[shortcut]]`), recorded here rather than on
-         Lumi's Shortcuts tab, which the manifest hides. shortcut.js draws the
-         line under it and the recorder, as it does on the Welcome. -->
-    <section>
-      <h2 data-t="shortcutTitle">Phím tắt</h2>
-      <div class="rows">
         <div class="row">
-          <span class="mark"><svg viewBox="0 0 24 24"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></svg></span>
-          <span class="text"><b id="key-name" data-t="keyName">Bật hoặc tắt gõ tiếng Việt</b><small id="key-says"></small></span>
-          <div class="recorder" id="recorder"></div>
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <h2 data-t="typingTitle">Gõ phím</h2>
-      <div class="rows">
-        <div class="row">
-          <span class="mark"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01"/><path d="M10 8h.01"/><path d="M14 8h.01"/><path d="M18 8h.01"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/><path d="M7 16h10"/></svg></span>
-          <span class="text"><b id="method-name" data-t="methodName">Kiểu gõ</b></span>
-          <div class="seg" role="radiogroup" aria-labelledby="method-name" data-group="method">
-            <button type="button" role="radio" data-value="telex">Telex</button>
-            <button type="button" role="radio" data-value="vni">VNI</button>
+          <span class="mark sky"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span>
+          <span class="text"><b id="lang-name" data-t="langName">Ngôn ngữ hiển thị</b><small data-t="langOther">Display language</small></span>
+          <div class="seg" role="radiogroup" aria-labelledby="lang-name" data-group="language">
+            <button type="button" role="radio" data-value="vi" lang="vi">Tiếng Việt</button>
+            <button type="button" role="radio" data-value="en" lang="en">English</button>
           </div>
         </div>
-        <button type="button" role="switch" class="row" data-switch="modernTone" aria-labelledby="tone-name" aria-describedby="tone-says">
-          <span class="mark"><svg viewBox="0 0 24 24"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg></span>
-          <span class="text"><b id="tone-name" data-t="toneName">Đặt dấu kiểu mới</b><small id="tone-says" data-t="toneSays">hoà, thuý thay vì hòa, thúy.</small></span>
-          <span class="toggle" aria-hidden="true"></span>
+      </div>
+    </section>
+
+    <!-- What the extension's own About tab held that Lumi's About, in ⋯,
+         does not: the Welcome again (`welcome` in src/welcome.rs), and the
+         licence and the credits, each a sheet over Lumi's window
+         (`[[sheet]]` licence and notices, document.html). -->
+    <section>
+      <h2 data-t="moreTitle">Thêm</h2>
+      <div class="group">
+        <button type="button" class="row link-row" data-open="welcome">
+          <span class="mark red"><svg viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg></span>
+          <span class="text"><b data-t="welcomeName">Xem lại hướng dẫn</b><small data-t="welcomeSays">Ngôn ngữ, kiểu gõ, phím tắt và nơi các phím bạn gõ đi qua.</small></span>
+          <span class="chevron" aria-hidden="true"></span>
         </button>
-        <button type="button" role="switch" class="row" data-switch="escRestore" aria-labelledby="esc-name" aria-describedby="esc-says">
-          <span class="mark"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></svg></span>
-          <span class="text"><b id="esc-name" data-t="escName">Esc trả lại phím đã gõ</b><small id="esc-says" data-t="escSays">Nhấn Esc ngay sau một từ để lấy lại đúng các phím: tiếng → tieengs.</small></span>
-          <span class="toggle" aria-hidden="true"></span>
+        <button type="button" class="row link-row" data-sheet="licence">
+          <span class="mark gray"><svg viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
+          <span class="text"><b data-t="licenceName">Giấy phép</b><small data-t="licenceSays">Mã nguồn mở theo GNU GPL.</small></span>
+          <span class="chevron" aria-hidden="true"></span>
         </button>
-        <button type="button" role="switch" class="row" data-switch="englishRestore" aria-labelledby="eng-name" aria-describedby="eng-says">
-          <span class="mark"><svg viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg></span>
-          <span class="text"><b id="eng-name" data-t="engName">Giữ nguyên từ tiếng Anh</b><small id="eng-says" data-t="engSays">Những từ như “with” hay “text” được để nguyên như bạn gõ.</small></span>
-          <span class="toggle" aria-hidden="true"></span>
-        </button>
-        <button type="button" role="switch" class="row" data-switch="autoCapitalize" aria-labelledby="cap-name" aria-describedby="cap-says">
-          <span class="mark"><svg viewBox="0 0 24 24"><path d="m3 15 4-8 4 8"/><path d="M4 13h6"/><circle cx="18" cy="12" r="3"/><path d="M21 9v6"/></svg></span>
-          <span class="text"><b id="cap-name" data-t="capName">Tự viết hoa đầu câu</b><small id="cap-says" data-t="capSays">Sau dấu chấm, chấm than, chấm hỏi hay xuống dòng: “ok. ban” thành “ok. Ban”.</small></span>
-          <span class="toggle" aria-hidden="true"></span>
-        </button>
-        <button type="button" role="switch" class="row" data-switch="perApp" aria-labelledby="app-name" aria-describedby="app-says">
-          <span class="mark"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></span>
-          <span class="text"><b id="app-name" data-t="appName">Nhớ bật hay tắt cho từng ứng dụng</b><small id="app-says" data-t="appSays">Mỗi ứng dụng giữ lựa chọn riêng.</small></span>
-          <span class="toggle" aria-hidden="true"></span>
-        </button>
-        <button type="button" role="switch" class="row" data-switch="switchSound" aria-labelledby="sound-name" aria-describedby="sound-says">
-          <span class="mark"><svg viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg></span>
-          <span class="text"><b id="sound-name" data-t="soundName">Âm báo khi chuyển</b><small id="sound-says" data-t="soundSays">Một tiếng ngắn khi bật hoặc tắt gõ tiếng Việt.</small></span>
-          <span class="toggle" aria-hidden="true"></span>
+        <button type="button" class="row link-row" data-sheet="notices">
+          <span class="mark gray"><svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>
+          <span class="text"><b data-t="noticesName">Ghi công</b><small data-t="noticesSays">Bộ gõ Gõ Nhanh và các danh sách từ.</small></span>
+          <span class="chevron" aria-hidden="true"></span>
         </button>
       </div>
     </section>

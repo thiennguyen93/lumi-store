@@ -185,7 +185,7 @@ dependencies = [
 
 [[package]]
 name = "lumi-vietnamese-ext"
-version = "0.1.19"
+version = "0.2.0"
 dependencies = [
  "gonhanh-core",
  "lumi-extension-api",

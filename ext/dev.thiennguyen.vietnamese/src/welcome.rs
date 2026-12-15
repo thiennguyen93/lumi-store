@@ -20,14 +20,13 @@
 use lumi_extension_api as lumi;
 use serde_json::Value;
 
-use crate::{draw_menu, label_tabs};
+use crate::{draw_menu, SETTINGS_TAB};
 
 /// The window, as the manifest names it.
 pub const WELCOME: &str = "welcome";
 
-/// What the About or Settings tab sends (`POST /__lumi__/call`) to open the
-/// Welcome again: a page of the extension's own replaces Lumi's About page,
-/// and with it the button Lumi draws for every declared window.
+/// What the extension's page sends (`POST /__lumi__/call`) to open the
+/// Welcome again, from its "See the welcome again" row.
 const OPEN_AGAIN: &str = "welcome";
 
 /// Every kind the page sends. Not read by [`on_page`], whose arms are
@@ -40,7 +39,7 @@ const KINDS: [&str; 3] = ["language", "settings", "close"];
 /// Welcome's own page, or a tab asking for it again.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Ask {
-    /// Open the window: from the About or Settings tab.
+    /// Open the window: from the extension's page.
     Open,
     /// A request of the Welcome page's own, `{"kind": …}`.
     Page(String),
@@ -50,7 +49,7 @@ pub enum Ask {
 pub fn asked(window: &str, request: &str) -> Option<Ask> {
     match window {
         WELCOME => Some(Ask::Page(request.to_string())),
-        ":about" | ":settings" if request == OPEN_AGAIN => Some(Ask::Open),
+        SETTINGS_TAB if request == OPEN_AGAIN => Some(Ask::Open),
         _ => None,
     }
 }
@@ -69,7 +68,7 @@ pub fn answer(ask: Ask) -> Result<String, String> {
 /// next redraw tries again, so the error is only answered once the window is
 /// up — for Lumi's log.
 pub fn on_install() -> Result<(), String> {
-    let drawn = draw_menu().and_then(|()| label_tabs());
+    let drawn = draw_menu();
     lumi::open_window(WELCOME)?;
     drawn
 }
@@ -81,7 +80,7 @@ fn on_page(request: &str) -> Result<String, String> {
     match request.get("kind").and_then(Value::as_str) {
         // A new display language saved by the page: the menu row and the
         // tab names follow, as they do after the Settings tab's.
-        Some("language") => draw_menu().and_then(|()| label_tabs()).map(|()| "{}".to_string()),
+        Some("language") => draw_menu().map(|()| "{}".to_string()),
         // Out of the tour, into the Settings tab. A press.
         Some("settings") => {
             lumi::close_window(WELCOME)?;
@@ -158,10 +157,10 @@ mod tests {
     #[test]
     fn the_welcome_answers_its_own_window_and_the_tabs_asking_for_it() {
         assert_eq!(asked(WELCOME, r#"{"kind":"close"}"#), Some(Ask::Page(r#"{"kind":"close"}"#.to_string())));
-        assert_eq!(asked(":about", "welcome"), Some(Ask::Open));
-        assert_eq!(asked(":settings", "welcome"), Some(Ask::Open));
+        assert_eq!(asked(":layout", "welcome"), Some(Ask::Open));
+        assert_eq!(asked(":about", "welcome"), None);
         // The Settings tab's own request, and the menu's, are not the Welcome's.
-        assert_eq!(asked(":settings", "language"), None);
+        assert_eq!(asked(":layout", "language"), None);
         assert_eq!(asked(":menu", r#"{"id":"toggle"}"#), None);
     }
 
