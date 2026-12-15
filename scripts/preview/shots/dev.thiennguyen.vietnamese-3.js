@@ -3,7 +3,7 @@
   const win = frame.contentWindow;
   const doc = frame.contentDocument;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  // The Settings tab in English, every switch as it ships, and the toggle's
+  // The extension's page in English, every switch as it ships, and the toggle's
   // key as Lumi set it at install. The page reads both from Lumi; they are
   // answered here, and the page asked again.
   const settings = {
