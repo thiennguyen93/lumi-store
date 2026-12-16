@@ -1,4 +1,30 @@
 {
+  "0.7.0": {
+    "notesSha256": "9ae101be42a7618145251b3c5ef73fc3d3b07629a99fc1c0fd4b4b9288826f2a",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Rewriting keeps your links and formatting",
+          "items": [
+            "Rewriting and Fix Spelling & Grammar keep your links, bold, italic, underline and strike-through.",
+            "A changed or added link goes in as plain text, so only links you had stay as links.",
+            "Mentions and link previews drawn from an app's own data go back in as their words.",
+            "This release needs Lumi 1.114.0 or later."
+          ]
+        },
+        "vi": {
+          "headline": "Viết lại giữ nguyên liên kết và định dạng",
+          "items": [
+            "Viết lại và Sửa chính tả & ngữ pháp giữ nguyên liên kết, in đậm, in nghiêng, gạch chân và gạch ngang.",
+            "Liên kết bị đổi hoặc thêm mới sẽ thành văn bản thường, nên chỉ liên kết bạn đã có mới được giữ.",
+            "Lượt nhắc tên và bản xem trước liên kết do ứng dụng tự vẽ sẽ trở lại thành chữ của chúng.",
+            "Bản này cần Lumi 1.114.0 trở lên."
+          ]
+        }
+      }
+    }
+  },
   "0.6.0": {
     "notesSha256": "c0759c9312c8c4baf11b8d7dfd7f6cdd6b4f8a71e9f860c87157ee0b02733b63",
     "summary": {
