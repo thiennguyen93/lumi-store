@@ -1365,8 +1365,10 @@ interface speak {
     /// Read `request` aloud: refused at once for what can be told at once,
     /// else what it is read with. Your pages then hear, for each sentence in
     /// order, `{"v":1, "id", "kind":"sentence", "n", "text", "blob",
-    /// "seconds"}` — `text` as it is in what you asked, `blob` a WAV in your
-    /// storage — and last `{"v":1, "id", "kind":"ended"}` or
+    /// "seconds", "marks"}` — `text` what was read, `blob` a WAV in your
+    /// storage, `marks` its speech marks: where it is in what you asked
+    /// (UTF-16 code units) and when, the sentence's and, where the model
+    /// gives them, each word's — and last `{"v":1, "id", "kind":"ended"}` or
     /// `{"v":1, "id", "kind":"failed", "message"}`. A reading that would
     /// fill your storage fails there. Several readings at once are read side
     /// by side.
@@ -1404,6 +1406,12 @@ interface speak {
         /// The one a request naming none is read with.
         is-default: bool,
     }
+
+    /// Read the model's own sample — a sentence Lumi's list gives it, in a
+    /// language it reads — in `voice` at `speed`: what a voice is heard
+    /// with before it is chosen. `model` none for the one a request naming
+    /// none is read with. Told to your pages as `start`'s readings are.
+    sample: func(model: option<string>, voice: option<string>, speed: option<f32>) -> result<reading, failure>;
 
     /// The models of Lumi Models that read aloud, in its list's order —
     /// ready or not, so a choice made before one was downloaded still names

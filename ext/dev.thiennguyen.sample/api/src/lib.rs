@@ -1196,7 +1196,8 @@ pub mod speak {
     /// ([`FailureKind::UnsupportedLanguage`], yours to fall back on) — else
     /// what it is read with. Your pages then hear, for each sentence in
     /// order, `{"v":1, "id", "kind":"sentence", "n", "text", "blob",
-    /// "seconds"}`, and last `{"kind":"ended"}` or `{"kind":"failed",
+    /// "seconds", "marks"}` — `marks` its speech marks, where it is in your
+    /// text and when — and last `{"kind":"ended"}` or `{"kind":"failed",
     /// "message"}` (`lumi:speak`). Several readings at once are read side by
     /// side.
     pub fn start(request: &Request) -> Result<Reading, Failure> {
@@ -1242,6 +1243,14 @@ pub mod speak {
     }
 
     pub use wit::Model;
+
+    /// Read `model`'s own sample — a sentence Lumi's list gives it, in a
+    /// language it reads — in `voice` at `speed`: what a voice is heard
+    /// with before it is chosen. `None` for the person's model, voice or
+    /// speed. Its sentences reach your pages as [`start`]'s do.
+    pub fn sample(model: Option<&str>, voice: Option<&str>, speed: Option<f32>) -> Result<Reading, Failure> {
+        wit::sample(model, voice, speed)
+    }
 
     /// The models of Lumi Models that read aloud, in its list's order —
     /// ready or not — for a choice of your own: `ready` when a request
