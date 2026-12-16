@@ -95,6 +95,32 @@ interface selection {
     /// Needs Lumi 1.48.0.
     replace-and-select: func(expected: string, replacement: string) -> result<replaced, string>;
 
+    /// The selection with its formatting: `text` as `read` answers it, and
+    /// `html` where the selection carries any — bold, italic, underline,
+    /// strike-through and links, written as `<b>`, `<i>`, `<u>`, `<s>`,
+    /// `<a href>` and `<br>` and nothing else, the rest escaped. Read the way
+    /// the app tells its text through Accessibility; where it tells nothing
+    /// and `clipboard` is declared, from the RTF the app's own Copy puts
+    /// beside its text, the board put back after. `html` none for text with
+    /// no formatting, and wherever the app tells none. Only what was there
+    /// is said: a web address in plain text is plain text. `how` as `read`'s.
+    /// Costs `accessibility`. Added in Lumi 1.114.0.
+    record formatted {
+        text: string,
+        html: option<string>,
+        how: string,
+    }
+
+    read-formatted: func() -> result<formatted, string>;
+
+    /// `replace-and-select`, every rule of it, writing formatted text: `html`,
+    /// as `read-formatted` says it, with `text` its plain twin for an app
+    /// that takes no formatting. Always pasted, since neither Accessibility
+    /// nor typing carries formatting: needs `clipboard` beside
+    /// `replace-and-select`'s capabilities, and the board is put back after.
+    /// Added in Lumi 1.114.0.
+    replace-formatted-and-select: func(expected: string, text: string, html: string) -> result<replaced, string>;
+
     /// Put `text` at the caret in the app in front, where nothing is
     /// selected — the place `read` answers "nothing" for — for text that
     /// replaces nothing. Answers how it went in, as `replace` does:

@@ -135,7 +135,7 @@ pub use lumi::ext::app::{DesignInfo as Design, Edition, Info as About};
 pub use lumi::ext::clipboard::{Data, Image, Rep};
 pub use lumi::ext::net::{Request, Response};
 pub use lumi::ext::profiles::{Book as Profiles, Profile};
-pub use lumi::ext::selection::{Found, Replaced};
+pub use lumi::ext::selection::{Formatted, Found, Replaced};
 /// Where one of your windows stands — what [`window_state`] answers.
 pub use lumi::ext::ui::Presence;
 
@@ -204,6 +204,28 @@ pub fn replace_selection(expected: &str, replacement: &str) -> Result<String, St
 /// `min-lumi-version`.
 pub fn replace_selection_and_select(expected: &str, replacement: &str) -> Result<Replaced, String> {
     lumi::ext::selection::replace_and_select(expected, replacement)
+}
+
+/// The selection with its formatting: `text` as [`read_selection`] reads
+/// it, and `html` where it carries any — bold, italic, underline,
+/// strike-through and links, as `<b>`, `<i>`, `<u>`, `<s>`, `<a href>` and
+/// `<br>`, nothing else. Read the way the app tells its text; with the
+/// `clipboard` capability, from the RTF the app's own Copy puts beside its
+/// text where it tells nothing else. `html` is `None` for plain text and
+/// wherever the app tells none. Needs the `accessibility` capability and
+/// Lumi 1.114.0.
+pub fn read_selection_formatted() -> Result<Formatted, String> {
+    lumi::ext::selection::read_formatted()
+}
+
+/// [`replace_selection_and_select`], every rule of it, writing formatted
+/// text: `html` as [`read_selection_formatted`] says it, `text` its plain
+/// twin for an app that takes no formatting. Always pasted, since only a
+/// paste carries formatting: needs the `clipboard` capability beside
+/// `accessibility` and `input`, and the clipboard is put back after. Lumi
+/// 1.114.0.
+pub fn replace_selection_formatted_and_select(expected: &str, text: &str, html: &str) -> Result<Replaced, String> {
+    lumi::ext::selection::replace_formatted_and_select(expected, text, html)
 }
 
 /// Put `text` at the caret in the frontmost application, where nothing is
