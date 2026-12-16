@@ -529,7 +529,10 @@ pub mod ai {
     }
 
     /// Ask, and have the answer streamed to your own windows as `lumi:ai`
-    /// events, returning the call's id at once. Only from a press.
+    /// events, returning the call's id at once. Only from a press. Between
+    /// `started` and the first word, `{"kind":"preparing", "stage"}` says
+    /// what it waits on — `loading-model`, `connecting` — in the one shape
+    /// every stream uses; read a stage you do not know as preparing.
     pub fn start(request: &Request) -> Result<u64, Failure> {
         wit::start(request)
     }
@@ -567,7 +570,12 @@ pub mod agent {
 
     /// Ask, and have the answer streamed to your own windows as
     /// `lumi:agent` events, returning the call's id at once. Lumi writes the
-    /// question and the answer into the thread. Only from a press.
+    /// question and the answer into the thread. Only from a press. Before
+    /// the first word, `{"kind":"preparing", "stage", "share"?}` beside the
+    /// call's `call`, `thread` and `n` says what it waits on —
+    /// `downloading` (the embedding model, with `modelName`), then after
+    /// `started` `loading-model` or `connecting` — in the one shape every
+    /// stream uses; read a stage you do not know as preparing.
     pub fn start(ask: &Ask) -> Result<u64, Failure> {
         wit::start(ask)
     }
@@ -864,7 +872,8 @@ pub mod transcribe {
 
     /// Start hearing any source, what is heard streamed to your own windows
     /// as `lumi:transcribe` events; returns the recording's id at once. Only
-    /// from a press.
+    /// from a press. Before `started`, `{"kind":"preparing", "stage"}` says
+    /// what it waits on — `loading-model`, `opening-source`.
     pub fn start(request: &Request) -> Result<u64, Failure> {
         wit::start(request)
     }
@@ -1007,6 +1016,7 @@ pub mod voices {
 /// Every download asks the person in Lumi's own panel, and only from a
 /// press. [`download`](models::download) answers once they answered; what
 /// comes down is told to your windows as `lumi:models` events —
+/// `{v, id, kind: "preparing", stage}` first (`queued`, then `connecting`),
 /// `{v, kind: "progress", id, state, done, total, mine, message}` while it
 /// runs (for every download, the person's in Settings too; `mine` when you
 /// asked for it) and `{v, kind: "changed"}` when a switch, a default, a key
@@ -1095,7 +1105,8 @@ pub mod recordings {
     /// Record what `request` hears, answering at once the id of the blob it
     /// becomes in your [`storage`](super::storage) once it ends — an M4A
     /// file, yours to read, play from `/__lumi__/blob/<id>`, save, write
-    /// into a folder or delete like any blob. Your pages hear
+    /// into a folder or delete like any blob. Your pages hear `preparing`
+    /// (`opening-source`) once the person answered,
     /// `recording-started`, `level` where asked, and `recorded` or
     /// `recording-failed` (`lumi:recordings`). It records until you stop it,
     /// the person stops it from the menu bar, it reaches `max_seconds` or the
@@ -1194,20 +1205,44 @@ pub mod speak {
     /// AI off, nothing or too much to read, no model ready
     /// ([`FailureKind::Unprepared`]), a language the model does not read
     /// ([`FailureKind::UnsupportedLanguage`], yours to fall back on) — else
-    /// what it is read with. Your pages then hear, for each sentence in
-    /// order, `{"v":1, "id", "kind":"sentence", "n", "text", "blob",
+    /// what it is read with. Your pages then hear `{"v":1, "id",
+    /// "kind":"preparing", "stage"}` as it gets ready — `loading-model`
+    /// where the model was not loaded, then `starting` — then, for each
+    /// sentence in order, `{"v":1, "id", "kind":"sentence", "n", "text", "blob",
     /// "seconds", "marks"}` — `marks` its speech marks, where it is in your
     /// text and when — and last `{"kind":"ended"}` or `{"kind":"failed",
     /// "message"}` (`lumi:speak`). Several readings at once are read side by
     /// side.
+    ///
+    /// Read the same way each time: the same text, model, voice, speed and
+    /// language make the same audio, so a sentence heard again sounds as it
+    /// did. For a new way each time, [`start_varied`].
     pub fn start(request: &Request) -> Result<Reading, Failure> {
-        wit::start(&wit::Request {
+        wit::start(&wire(request))
+    }
+
+    /// [`start`], letting this reading come out its own way: a model that
+    /// [`varies`] reads the text differently from the last time, and one
+    /// that does not reads it as [`start`] would. Lumi 1.114.0.
+    pub fn start_varied(request: &Request) -> Result<Reading, Failure> {
+        wit::start_varied(&wire(request))
+    }
+
+    /// Whether `model` — `None` for the one a request naming none is read
+    /// with — reads a text its own way under [`start_varied`]. Lumi's list
+    /// says; a model need not be downloaded to be asked. Lumi 1.114.0.
+    pub fn varies(model: Option<&str>) -> Result<bool, String> {
+        wit::varies(model)
+    }
+
+    fn wire(request: &Request) -> wit::Request {
+        wit::Request {
             text: request.text.clone(),
             language: request.language.clone(),
             model: request.model.clone(),
             voice: request.voice.clone(),
             speed: request.speed,
-        })
+        }
     }
 
     /// Stop reading `id`: nothing more is told of it. False when it is not

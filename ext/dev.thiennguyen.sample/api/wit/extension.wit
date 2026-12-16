@@ -573,7 +573,11 @@ interface ai {
 
     /// Ask, and have the answer streamed to this extension's own windows as
     /// `lumi:ai` events, returning the call's id at once. Only from a press,
-    /// as `complete`.
+    /// as `complete`. Between `started` and the first word your pages may
+    /// hear `{"v":1, "id", "kind":"preparing", "stage"}` — the model
+    /// loading (`loading-model`), the provider being reached
+    /// (`connecting`): the one shape every stream tells a wait in. A stage
+    /// you do not know is preparing all the same.
     start: func(request: request) -> result<u64, failure>;
 
     /// Stop call `id` wherever it is: waiting on the person, on the model,
@@ -862,7 +866,9 @@ interface transcribe {
     /// own windows as `lumi:transcribe` events, returning the recording's id
     /// at once. Any source; a live one runs until `stop`, the person's
     /// longest recording, or the person stopping it from the menu bar. Only
-    /// from a press.
+    /// from a press. Before `started`, your pages may hear
+    /// `{"v":1, "id", "kind":"preparing", "stage"}` — a model loading
+    /// (`loading-model`), the source opening (`opening-source`).
     start: func(request: request) -> result<u64, failure>;
 
     /// `start`, going on from the voices of `previous`, an earlier recording
@@ -1033,7 +1039,9 @@ interface voices {
 /// its size and its licence — as `prepare` does, for the model you name —
 /// and only from a press. `download` answers once the person answered, not
 /// once the model is in: what comes down is told to your pages as
-/// `lumi:models` events, `{v, kind: "progress", id, state, done, total,
+/// `lumi:models` events — first `{v, id, kind: "preparing", stage}`,
+/// `queued` beside the `waiting` step and `connecting` as its turn comes,
+/// then `{v, kind: "progress", id, state, done, total,
 /// mine, cancellable, message}`, about four times a second while it runs —
 /// for every download, the person's in Settings included, since what is
 /// here changes what you may use; `mine` when your extension asked for it,
@@ -1237,7 +1245,9 @@ interface recordings {
     /// Record what `request` hears: answers, straight away, the id of the
     /// blob it becomes once it ends — keep it with whatever the recording
     /// belongs to. Lumi may still ask the person which app, or about the
-    /// microphone, and your pages hear `recording-started` once it hears. It
+    /// microphone, and your pages hear `{"v":1, "id", "kind":"preparing",
+    /// "stage":"opening-source"}` once the source opens, and
+    /// `recording-started` once it hears. It
     /// records until you stop it, the person stops it from the menu bar, it
     /// reaches `max-seconds` or your longest recording, no page of
     /// yours is left, the Mac sleeps or locks, or you are switched off; your
@@ -1363,8 +1373,10 @@ interface speak {
     }
 
     /// Read `request` aloud: refused at once for what can be told at once,
-    /// else what it is read with. Your pages then hear, for each sentence in
-    /// order, `{"v":1, "id", "kind":"sentence", "n", "text", "blob",
+    /// else what it is read with. Your pages then hear `{"v":1, "id",
+    /// "kind":"preparing", "stage"}` as it gets ready — `loading-model`
+    /// where the model was not loaded, then `starting` — then, for each
+    /// sentence in order, `{"v":1, "id", "kind":"sentence", "n", "text", "blob",
     /// "seconds", "marks"}` — `text` what was read, `blob` a WAV in your
     /// storage, `marks` its speech marks: where it is in what you asked
     /// (UTF-16 code units) and when, the sentence's and, where the model
@@ -1372,7 +1384,27 @@ interface speak {
     /// `{"v":1, "id", "kind":"failed", "message"}`. A reading that would
     /// fill your storage fails there. Several readings at once are read side
     /// by side.
+    ///
+    /// Read the same way each time: the same text, model, voice, speed and
+    /// language make the same audio, sample for sample, so a sentence heard
+    /// again sounds as it did (Lumi 1.114.0; before, a model that samples
+    /// read it a new way at every press). For a new way each time, see
+    /// `start-varied`.
     start: func(request: request) -> result<reading, failure>;
+
+    /// `start`, letting this reading come out its own way: a model that
+    /// samples (`varies`) reads the text differently from the last time —
+    /// its intonation, its pace within the sentence — and one that does not
+    /// reads it as `start` would. Told to your pages as `start`'s readings
+    /// are. Added in Lumi 1.114.0.
+    start-varied: func(request: request) -> result<reading, failure>;
+
+    /// Whether `model` — none for the one a request naming none is read with
+    /// — reads a text its own way under `start-varied`: true for a model
+    /// that samples, false for one that reads a text one way only. Lumi's
+    /// list says, never a guess from its name; a model need not be
+    /// downloaded to be asked. Added in Lumi 1.114.0.
+    varies: func(model: option<string>) -> result<bool, string>;
 
     /// Stop reading `id`: nothing more is told of it. False when it is not
     /// yours or is over.
@@ -4767,6 +4799,13 @@ interface agent {
     /// Ask, and have the answer streamed to your extension's own windows as
     /// `lumi:agent` events, returning the call's id at once. Lumi writes the
     /// question and the answer into the thread itself. Only from a press.
+    /// Before the first word your pages may hear `{"v":1, "call", "thread",
+    /// "n", "kind":"preparing", "stage", "share"?}` — Lumi's embedding
+    /// model coming down to search (`downloading`, with `share` 0–1 and
+    /// `modelName`), then, after `started`, the model loading
+    /// (`loading-model`) or the provider being reached (`connecting`): the
+    /// one shape every stream tells a wait in. A stage you do not know is
+    /// preparing all the same.
     start: func(ask: ask) -> result<u64, failure>;
     /// Ask, and wait for the whole answer: for a command. Only from a press.
     complete: func(ask: ask) -> result<answer, failure>;
