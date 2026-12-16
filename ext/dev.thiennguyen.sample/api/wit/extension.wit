@@ -1393,6 +1393,22 @@ interface speak {
     /// now (false). True at once when one is ready. Only from a press. What
     /// comes down is told to your pages as `lumi:models` progress.
     prepare: func() -> result<bool, string>;
+
+    /// A model that reads aloud, for your own choice of one.
+    record model {
+        /// What `request.model` names it by.
+        id: string,
+        name: string,
+        /// Downloaded and switched on: a request naming it is read.
+        ready: bool,
+        /// The one a request naming none is read with.
+        is-default: bool,
+    }
+
+    /// The models of Lumi Models that read aloud, in its list's order —
+    /// ready or not, so a choice made before one was downloaded still names
+    /// it.
+    models: func() -> result<list<model>, string>;
 }
 
 /// How loud a source is, for your pages to draw — a waveform, a spectrum,

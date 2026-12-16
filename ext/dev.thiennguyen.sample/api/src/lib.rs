@@ -1240,6 +1240,16 @@ pub mod speak {
     pub fn prepare() -> Result<bool, String> {
         wit::prepare()
     }
+
+    pub use wit::Model;
+
+    /// The models of Lumi Models that read aloud, in its list's order —
+    /// ready or not — for a choice of your own: `ready` when a request
+    /// naming it is read, `is_default` for the one a request naming none
+    /// is read with.
+    pub fn models() -> Result<Vec<Model>, String> {
+        wit::models()
+    }
 }
 
 /// How loud a source is, for your pages to draw, and nothing else: no
