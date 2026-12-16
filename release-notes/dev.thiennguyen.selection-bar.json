@@ -1,4 +1,34 @@
 {
+  "0.6.0": {
+    "notesSha256": "c0759c9312c8c4baf11b8d7dfd7f6cdd6b4f8a71e9f860c87157ee0b02733b63",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Read your selection aloud in a natural voice",
+          "items": [
+            "Read Aloud speaks your selected text in a natural voice, starting before it is all ready.",
+            "Press Read Aloud again or press Escape to stop at any time.",
+            "The first time, Lumi offers to download the voice, then reads straight away.",
+            "Text in a language the voice doesn't handle is read by your Mac's own voice.",
+            "Numbers read aloud too, so a version number or date on its own works.",
+            "Define can now say the word out loud in the same natural voice."
+          ]
+        },
+        "vi": {
+          "headline": "Đọc to đoạn bạn chọn bằng giọng tự nhiên",
+          "items": [
+            "Đọc To phát phần bạn chọn bằng giọng tự nhiên, bắt đầu trước khi xong hết.",
+            "Nhấn Đọc To lần nữa hoặc nhấn Escape để dừng bất cứ lúc nào.",
+            "Lần đầu, Lumi mời tải giọng về, sau đó đọc ngay.",
+            "Văn bản ở ngôn ngữ giọng chưa hỗ trợ sẽ do giọng của máy Mac đọc.",
+            "Con số cũng được đọc, nên chọn riêng số phiên bản hay ngày tháng đều được.",
+            "Tra Nghĩa giờ có thể đọc từ bằng chính giọng tự nhiên đó."
+          ]
+        }
+      }
+    }
+  },
   "0.5.8": {
     "notesSha256": "d3689ce626650483688d2e86f439718f0e49cdce5a70677997b89369b564cc3e",
     "summary": {
