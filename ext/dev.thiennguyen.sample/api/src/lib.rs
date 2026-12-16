@@ -67,7 +67,7 @@
 //! [`owner`], [`hyper_key_enabled`] and [`hold`] (which only reads your params)
 //! cost nothing but budget — every host call spends
 //! from one per-run allowance, so a loop of two hundred alerts ends the
-//! run's credit. [`about`] and [`license`] cost nothing at all.
+//! run's credit. [`about`], [`license`] and [`design`] cost nothing at all.
 //!
 //! **Bounds you are running under**, so a refusal reads as the mechanism
 //! it is: a memory ceiling, a wall-clock deadline that stops a run that
@@ -129,7 +129,7 @@ pub use bindings::Guest;
 /// One moment in the extension's own life — what [`Guest::on_lifecycle`]
 /// is handed. `Updated` carries the version that was replaced.
 pub use bindings::Lifecycle;
-pub use lumi::ext::app::{Edition, Info as About};
+pub use lumi::ext::app::{DesignInfo as Design, Edition, Info as About};
 /// One representation of one pasteboard item, for [`write_clipboard`] and
 /// [`paste`]: a uniform type identifier and its bytes.
 pub use lumi::ext::clipboard::{Data, Image, Rep};
@@ -1150,6 +1150,98 @@ pub mod recordings {
     }
 }
 
+/// Text read aloud by a model of Lumi Models on this Mac — the person's
+/// choice in Settings › AI, Read Aloud — a sentence at a time. Lumi plays
+/// nothing: each sentence is a WAV blob in your [`storage`](super::storage)
+/// the moment it is made, told to your pages as `lumi:speak`, so a page
+/// plays the first (`/__lumi__/blob/<id>`) while the rest are made, and the
+/// component plays them with [`sound::play_blob`](super::sound::play_blob).
+/// The blobs are yours: delete each once it has played. Nothing leaves this
+/// Mac and nothing is asked. Needs the `speech` capability and Lumi 1.113.0.
+///
+/// ```ignore
+/// let reading = lumi::speak::start(&lumi::speak::Request { text: selected, ..Default::default() });
+/// match reading {
+///     Ok(reading) => { /* your page plays reading.id's sentences as they come */ }
+///     Err(failed) if failed.kind == lumi::speak::FailureKind::Unprepared => { /* lumi::speak::prepare(), then start again */ }
+///     Err(failed) if failed.kind == lumi::speak::FailureKind::UnsupportedLanguage => { /* another voice of your own */ }
+///     Err(failed) => show(&failed.message),
+/// }
+/// ```
+pub mod speak {
+    use super::lumi::ext::speak as wit;
+
+    pub use wit::{Failure, FailureKind, Reading, Voice};
+
+    /// What to read, and how. Every field but `text` is the person's
+    /// choice where it is `None`.
+    #[derive(Debug, Clone, Default, PartialEq)]
+    pub struct Request {
+        /// What to read. At most 256 KB.
+        pub text: String,
+        /// A BCP 47 id ("en", "vi-VN"); `None` for the text's own, which
+        /// Lumi recognises — and reads in English when it cannot tell.
+        pub language: Option<String>,
+        /// A model of Lumi Models, by its id.
+        pub model: Option<String>,
+        /// One of the model's [`voices`], by its name.
+        pub voice: Option<String>,
+        /// How fast, as a share of the model's own pace, 0.5 to 2.
+        pub speed: Option<f32>,
+    }
+
+    /// Read `request` aloud: refused at once for what can be told at once —
+    /// AI off, nothing or too much to read, no model ready
+    /// ([`FailureKind::Unprepared`]), a language the model does not read
+    /// ([`FailureKind::UnsupportedLanguage`], yours to fall back on) — else
+    /// what it is read with. Your pages then hear, for each sentence in
+    /// order, `{"v":1, "id", "kind":"sentence", "n", "text", "blob",
+    /// "seconds"}`, and last `{"kind":"ended"}` or `{"kind":"failed",
+    /// "message"}` (`lumi:speak`). Several readings at once are read side by
+    /// side.
+    pub fn start(request: &Request) -> Result<Reading, Failure> {
+        wit::start(&wit::Request {
+            text: request.text.clone(),
+            language: request.language.clone(),
+            model: request.model.clone(),
+            voice: request.voice.clone(),
+            speed: request.speed,
+        })
+    }
+
+    /// Stop reading `id`: nothing more is told of it. False when it is not
+    /// yours or is over.
+    pub fn stop(id: u64) -> Result<bool, String> {
+        wit::stop(id)
+    }
+
+    /// The voices of `model`, or of the model a request naming none would
+    /// be read with, in the model's order — the first is read in when nobody
+    /// chose.
+    pub fn voices(model: Option<&str>) -> Result<Vec<Voice>, String> {
+        wit::voices(model)
+    }
+
+    pub use super::lumi::ext::translation::Readiness;
+
+    /// How ready this Mac is to read aloud: [`Readiness::Installed`] when a
+    /// model that reads aloud is here and switched on,
+    /// [`Readiness::Downloadable`] when Lumi can download one. An error says
+    /// one is here and switched off, and where the switch is.
+    pub fn status() -> Result<Readiness, String> {
+        wit::status()
+    }
+
+    /// Make a model that reads aloud ready: Lumi asks the person, in its own
+    /// panel, whether to download the one it would pick, and answers once it
+    /// is installed (`true`) or they said not now (`false`). `true` at once
+    /// when one is ready. Only from a press — the usual answer to a
+    /// [`FailureKind::Unprepared`] refusal, before starting again.
+    pub fn prepare() -> Result<bool, String> {
+        wit::prepare()
+    }
+}
+
 /// How loud a source is, for your pages to draw, and nothing else: no
 /// words heard, nothing kept, nothing sent. Needs the `audio-levels`
 /// capability; the microphone and the system audio need their own words
@@ -1817,6 +1909,27 @@ pub fn license() -> Edition {
 /// or later — say so with `min-lumi-version` in your manifest.
 pub fn hyper_key_enabled() -> Result<bool, String> {
     lumi::ext::app::hyper_key_enabled()
+}
+
+/// The design Lumi wears now — the look of its whole interface: a stable
+/// `id` to compare and store, and a `name` to show. Not the theme, which is
+/// light or dark; either design is drawn in either theme.
+///
+/// `"v2"` is the interface Lumi wears today; `"classic"` is the one before
+/// it, which Lumi can still wear. The list is open — a later Lumi can add a
+/// design — so read an id you do not know as `"classic"`. The name can
+/// change from one Lumi to the next; never compare it.
+///
+/// Costs nothing at all, like [`about`]. Ask when you draw: the design can
+/// change while your extension runs, and your pages hear that as a
+/// `lumi:design` event. Needs Lumi 1.108.0 or later — say so with
+/// `min-lumi-version` in your manifest.
+///
+/// ```ignore
+/// let modern = lumi::design().id == "v2";
+/// ```
+pub fn design() -> Design {
+    lumi::ext::app::design()
 }
 
 /// Your extension's own storage: a small key–value store and a store of

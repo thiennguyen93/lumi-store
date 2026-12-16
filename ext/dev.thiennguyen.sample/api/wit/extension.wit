@@ -1294,6 +1294,107 @@ interface recordings {
     set-longest-minutes: func(minutes: u32) -> result<_, string>;
 }
 
+/// Text read aloud by a model of Lumi Models on this Mac — the one the
+/// person chose in Settings › AI, Read Aloud — a sentence at a time. Lumi
+/// plays nothing: each sentence is a WAV blob in your storage the moment it
+/// is made, told to your pages as `lumi:speak`, so a page plays the first
+/// while the rest are made (`/__lumi__/blob/<id>`, one after another) and the
+/// component plays them with `sound`. The blobs are yours: delete each once
+/// it has played. Nothing leaves this Mac and nothing is asked. Costs
+/// `speech`. From any run. Added to 0.3 in Lumi 1.113.0 without a new world
+/// version.
+interface speak {
+    use translation.{readiness};
+
+    /// Why a reading did not start.
+    enum failure-kind {
+        /// Lumi did what it is set to do: AI off, nothing or too much to
+        /// read, a voice the model does not have. Show the sentence.
+        warning,
+        /// Something failed on the way. Show the sentence.
+        fault,
+        /// No model that reads text aloud is ready: the sentence says where
+        /// to download one.
+        unprepared,
+        /// The text's language — the one asked for, or the one Lumi heard in
+        /// it — is one the model does not read. Fall back to another voice
+        /// of your own, or show the sentence.
+        unsupported-language,
+    }
+
+    record failure {
+        /// A sentence for the person, in Lumi's words.
+        message: string,
+        kind: failure-kind,
+    }
+
+    record request {
+        /// What to read. At most 256 KB.
+        text: string,
+        /// A BCP 47 id ("en", "vi-VN"); none for the text's own, which Lumi
+        /// recognises — and reads in English when it cannot tell.
+        language: option<string>,
+        /// A model of Lumi Models, by its id; none for the person's.
+        model: option<string>,
+        /// One of the model's voices, by its name (`voices`); none for the
+        /// person's.
+        voice: option<string>,
+        /// How fast, as a share of the model's own pace, 0.5 to 2; none for
+        /// the person's.
+        speed: option<f32>,
+    }
+
+    /// What a reading is read with, said at its start.
+    record reading {
+        /// Its id, on every `lumi:speak` event about it.
+        id: u64,
+        model: string,
+        /// The language it is read in, as the model names it ("vi").
+        language: string,
+        voice: string,
+        speed: f32,
+    }
+
+    record voice {
+        /// What `request.voice` names it by.
+        name: string,
+        /// `female` or `male`, where the model's card says.
+        gender: option<string>,
+    }
+
+    /// Read `request` aloud: refused at once for what can be told at once,
+    /// else what it is read with. Your pages then hear, for each sentence in
+    /// order, `{"v":1, "id", "kind":"sentence", "n", "text", "blob",
+    /// "seconds"}` — `text` as it is in what you asked, `blob` a WAV in your
+    /// storage — and last `{"v":1, "id", "kind":"ended"}` or
+    /// `{"v":1, "id", "kind":"failed", "message"}`. A reading that would
+    /// fill your storage fails there. Several readings at once are read side
+    /// by side.
+    start: func(request: request) -> result<reading, failure>;
+
+    /// Stop reading `id`: nothing more is told of it. False when it is not
+    /// yours or is over.
+    stop: func(id: u64) -> result<bool, string>;
+
+    /// The voices of `model`, or of the model a request naming none would
+    /// be read with, in the model's order — the first is the one read in
+    /// when nobody chose.
+    voices: func(model: option<string>) -> result<list<voice>, string>;
+
+    /// How ready this Mac is to read text aloud: `installed` when a model
+    /// that reads aloud is here and switched on, `downloadable` when Lumi
+    /// can download one, `unsupported` when none runs on this Mac. An error
+    /// says one is here and switched off, and where the switch is.
+    status: func() -> result<readiness, string>;
+
+    /// Make a model that reads aloud ready: Lumi asks the person, in its own
+    /// panel, whether to download the one it would pick — its size and its
+    /// licence — and answers once it is installed (true) or they said not
+    /// now (false). True at once when one is ready. Only from a press. What
+    /// comes down is told to your pages as `lumi:models` progress.
+    prepare: func() -> result<bool, string>;
+}
+
 /// How loud a source is, for your pages to draw — a waveform, a spectrum,
 /// an orb — and nothing else: no words heard, nothing kept, nothing sent.
 /// The readings are the ones `transcribe` and `recordings` tell, bounded by
@@ -1560,10 +1661,11 @@ interface profiles {
 
 /// Lumi itself: which build is running, and whether this Mac has Pro.
 ///
-/// `about` and `license` cost nothing at all, not even a call of the
-/// budget: none of it is anybody's content, and an over-budget answer would
-/// have to invent a version or an edition. `hyper-key-enabled` costs no
-/// capability and one call, since it reads the live document.
+/// `about`, `license` and `design` cost nothing at all, not even a call of
+/// the budget: none of it is anybody's content, and an over-budget answer
+/// would have to invent a version, an edition or a design.
+/// `hyper-key-enabled` costs no capability and one call, since it reads the
+/// live document.
 ///
 /// The version is what an extension checks before relying on something a
 /// newer Lumi added; the edition is what lets it word a feature by what the
@@ -1610,6 +1712,31 @@ interface app {
     /// needs a Lumi that has it, which its manifest's `min-lumi-version`
     /// says.
     hyper-key-enabled: func() -> result<bool, string>;
+
+    /// A design Lumi can wear: the look of its whole interface. Not the
+    /// theme — light or dark is `ui.set-theme`'s and the person's, and
+    /// either design is drawn in either theme.
+    record design-info {
+        /// Stable for good: compare this, store this. `v2` is the
+        /// interface Lumi wears today; `classic` is the one before it,
+        /// which Lumi can still wear. The list is open — a later Lumi can add a design,
+        /// so read an id you do not know as `classic`.
+        id: string,
+        /// What the person calls it, for showing. Lumi may rename a design
+        /// at any time; never compare or store this.
+        name: string,
+    }
+
+    /// The design Lumi wears now. Ask when you draw: it can change while
+    /// your extension runs, and your pages hear that as a `lumi:design`
+    /// event, with their root's `data-lumi-design` written again. Costs
+    /// nothing, `about`'s reason.
+    ///
+    /// Added to 0.3 in Lumi 1.108.0 without a new world version: an
+    /// existing component imports nothing new and is unaffected. A
+    /// component that calls this needs a Lumi that has it, which its
+    /// manifest's `min-lumi-version` says.
+    design: func() -> design-info;
 }
 
 /// The person's automations and Lumi's settings, read-only, as the live
@@ -4746,6 +4873,7 @@ world extension {
     import models;
     import recordings;
     import audio-levels;
+    import speak;
     import clipboard;
     import alert;
     import open;
