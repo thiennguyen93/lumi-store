@@ -1,4 +1,50 @@
 {
+  "0.2.2": {
+    "notesSha256": "66fc5f005b408d52ab2b2c910c3d2e6b76d24924c2ccc82683840f1698b8c5ec",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Toggle Vietnamese typing with a modifier-only shortcut",
+          "items": [
+            "Set a shortcut like Control Shift to switch typing on and off: click it, press them, let go.",
+            "Shortcuts with a letter, such as Control Shift V, still work the way they did before.",
+            "Modifier-only shortcuts need Lumi 1.116.0; on older Lumi, a shortcut must include a letter."
+          ]
+        },
+        "vi": {
+          "headline": "Bật tắt gõ tiếng Việt bằng phím bổ trợ",
+          "items": [
+            "Đặt phím tắt như Control Shift để bật tắt gõ: bấm vào ô, nhấn rồi thả các phím ra.",
+            "Phím tắt có kèm chữ cái, chẳng hạn Control Shift V, vẫn hoạt động như trước đây.",
+            "Phím tắt chỉ gồm phím bổ trợ cần Lumi 1.116.0; bản cũ hơn thì phải có thêm một chữ cái."
+          ]
+        }
+      }
+    }
+  },
+  "0.2.1": {
+    "notesSha256": "94d4bebf8df702a161ef2f19ed92b2e2d9a6780103584bd530dc8faadb00d326",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Use fn in your typing switch shortcut",
+          "items": [
+            "Your switch shortcut can now use fn with a key, like fn Z, while Fn as a modifier is on in Lumi.",
+            "When you press a key alone while recording, it now tells you which modifier to hold."
+          ]
+        },
+        "vi": {
+          "headline": "Dùng phím fn trong phím tắt bật tắt gõ",
+          "items": [
+            "Phím tắt bật tắt nay có thể dùng fn với một phím, như fn Z, khi bật Fn làm phím bổ trợ.",
+            "Khi bạn nhấn một phím đơn lẻ lúc ghi, ứng dụng chỉ rõ phím bổ trợ cần giữ."
+          ]
+        }
+      }
+    }
+  },
   "0.2.0": {
     "notesSha256": "7e521084eb63911c62a1e924f6bb10e34162bc469da577750500babd5d249154",
     "summary": {
