@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.2] - 2026-12-19
+
+### Added
+
+- Record keys pressed together and let go, such as ⌃ ⇧ — the switch UniKey users know — or fn ⇧: click the shortcut, press them and let go. A shortcut with a letter, such as ⌃⇧V or fn Z, records as before. Needs Lumi 1.116.0; on an older Lumi the recorder takes a shortcut with a letter only.
+
 ## [0.2.1] - 2026-12-18
 
 ### Added

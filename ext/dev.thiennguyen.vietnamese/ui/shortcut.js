@@ -19,7 +19,7 @@ const KEY_WORDS = {
     keyTaken: "{holder} đang dùng {declared}, nên Lumi chưa gán phím này.",
     keyInvalid: "Lumi không gán được {declared}.",
     keyUnset: "Chưa có phím. Bấm Ghi phím để chọn.",
-    keyListening: "Nhấn tổ hợp phím mới · Esc để huỷ",
+    keyListening: "Nhấn tổ hợp phím mới, hoặc nhấn rồi thả như ⌃ ⇧ · Esc để huỷ",
     keyNeedsMod: "Giữ thêm fn, ⌘, ⌥ hoặc ⌃ rồi bấm {key}.",
     keyNeedsModFnOff: "Giữ thêm ⌘, ⌥ hoặc ⌃ rồi bấm {key}. Muốn dùng fn, bật “Fn as a modifier” trong Lumi.",
     keyNeedsModNoFn: "Giữ thêm ⌘, ⌥ hoặc ⌃ rồi bấm {key}.",
@@ -52,7 +52,7 @@ const KEY_WORDS = {
     keyTaken: "{holder} already uses {declared}, so Lumi left it unset.",
     keyInvalid: "Lumi could not set up {declared}.",
     keyUnset: "No key yet. Click Record to choose one.",
-    keyListening: "Press the new shortcut · Esc to cancel",
+    keyListening: "Press the new shortcut, or press and let go of keys like ⌃ ⇧ · Esc to cancel",
     keyNeedsMod: "Hold fn, ⌘, ⌥ or ⌃ while you press {key}.",
     keyNeedsModFnOff: "Hold ⌘, ⌥ or ⌃ while you press {key}. For fn, switch on “Fn as a modifier” in Lumi.",
     keyNeedsModNoFn: "Hold ⌘, ⌥ or ⌃ while you press {key}.",
@@ -253,16 +253,31 @@ function keyRow({ line, recorder, language, changed = () => {} }) {
     fnDown = Boolean(event.detail && event.detail.down);
   }
 
+  // Modifiers pressed together and let go — ⌃ ⇧, fn ⇧ — which no keydown
+  // says: Lumi watches for it and tells the page (`lumi:shortcut-tap`,
+  // Lumi 1.116.0), since this recorder takes both kinds. A switch is the
+  // one key Vietnamese typists press as a tap, UniKey's ⌃ ⇧.
+  function tapped(event) {
+    const key = event.detail && event.detail.key;
+    if (!recording || typeof key !== "string" || !isTap(key)) return;
+    stop();
+    void write(key);
+  }
+
   async function record() {
     said = "";
     held = null;
     recording = true;
     fnDown = false;
     window.addEventListener("lumi:fn", fnMoved);
+    window.addEventListener("lumi:shortcut-tap", tapped);
     window.addEventListener("keydown", take, true);
     window.addEventListener("lumi:shortcut-recording-ended", stop);
     draw();
-    const answer = await fetch("/__lumi__/shortcut-recording", { method: "POST" }).catch(() => null);
+    // A key with modifiers, or modifiers alone pressed and let go. An older
+    // Lumi reads no body and hears the chord alone, as before.
+    const body = JSON.stringify({ kinds: ["chord", "tap"] });
+    const answer = await fetch("/__lumi__/shortcut-recording", { method: "POST", body }).catch(() => null);
     if (answer && !answer.ok && answer.status !== 404 && recording) {
       said = (await answer.text()) || `Lumi answered ${answer.status}`;
       stop();
@@ -274,6 +289,7 @@ function keyRow({ line, recorder, language, changed = () => {} }) {
     recording = false;
     fnDown = false;
     window.removeEventListener("lumi:fn", fnMoved);
+    window.removeEventListener("lumi:shortcut-tap", tapped);
     window.removeEventListener("keydown", take, true);
     window.removeEventListener("lumi:shortcut-recording-ended", stop);
     void fetch("/__lumi__/shortcut-recording", { method: "DELETE" }).catch(() => {});
