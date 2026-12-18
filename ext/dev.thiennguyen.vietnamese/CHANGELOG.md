@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.1] - 2026-12-18
+
+### Added
+
+- The switch's shortcut can be fn with a key, such as fn Z: hold fn and press the key while recording. It works while **Fn as a modifier** is on in Lumi, and the Shortcut row says so, with a link to it, while it is off. fn ⇧ works as before, with or without it. Needs Lumi 1.116.0; on an older Lumi the recorder works as before.
+
+### Changed
+
+- A key pressed on its own while recording now says what to add: "Hold fn, ⌘, ⌥ or ⌃ while you press F."
+
 ## [0.2.0] - 2026-12-15
 
 ### Changed
