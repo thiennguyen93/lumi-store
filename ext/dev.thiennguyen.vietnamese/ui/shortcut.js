@@ -20,7 +20,11 @@ const KEY_WORDS = {
     keyInvalid: "Lumi không gán được {declared}.",
     keyUnset: "Chưa có phím. Bấm Ghi phím để chọn.",
     keyListening: "Nhấn tổ hợp phím mới · Esc để huỷ",
-    keyNeedsMod: "{key}: thêm ⌘, ⌥ hoặc ⌃, chỉ một phím thì phím đó sẽ không gõ ra chữ nữa.",
+    keyNeedsMod: "Giữ thêm fn, ⌘, ⌥ hoặc ⌃ rồi bấm {key}.",
+    keyNeedsModFnOff: "Giữ thêm ⌘, ⌥ hoặc ⌃ rồi bấm {key}. Muốn dùng fn, bật “Fn as a modifier” trong Lumi.",
+    keyNeedsModNoFn: "Giữ thêm ⌘, ⌥ hoặc ⌃ rồi bấm {key}.",
+    keyFnOff: "“Fn as a modifier” đang tắt trong Lumi, nên phím này chưa chạy.",
+    keyFnTurnOn: "Mở cài đặt Fn",
     keyHeld: "{key} đang được dùng cho {holders}. Vẫn lấy?",
     keyHeldNot: "{key} đang thuộc về {holders}, hãy chọn phím khác.",
     keyKeep: "Giữ như cũ",
@@ -49,7 +53,11 @@ const KEY_WORDS = {
     keyInvalid: "Lumi could not set up {declared}.",
     keyUnset: "No key yet. Click Record to choose one.",
     keyListening: "Press the new shortcut · Esc to cancel",
-    keyNeedsMod: "{key}: add ⌘, ⌥ or ⌃, on its own this would take the key away from typing.",
+    keyNeedsMod: "Hold fn, ⌘, ⌥ or ⌃ while you press {key}.",
+    keyNeedsModFnOff: "Hold ⌘, ⌥ or ⌃ while you press {key}. For fn, switch on “Fn as a modifier” in Lumi.",
+    keyNeedsModNoFn: "Hold ⌘, ⌥ or ⌃ while you press {key}.",
+    keyFnOff: "“Fn as a modifier” is switched off in Lumi, so this key does nothing yet.",
+    keyFnTurnOn: "Open Fn settings",
     keyHeld: "{key} is used by {holders}. Take it anyway?",
     keyHeldNot: "{key} belongs to {holders}. Pick another key.",
     keyKeep: "Keep theirs",
@@ -71,12 +79,16 @@ const KEY_WORDS = {
 
 // The default key, fn and ⇧ pressed together and let go (Lumi 1.61.0's
 // modifier tap; the manifest's `[[shortcut]]`). Offered by a link wherever
-// the key is another, since a page's recorder cannot hear fn: a person who
-// set ⌃⇧V, or kept it from before the default was this, gets back here by a
-// press.
+// the key is another, since the recorder below hears a key pressed, not a
+// tap of modifiers let go: a person who set ⌃⇧V, or kept it from before the
+// default was this, gets back here by a press. Unlike an fn chord (fn Z),
+// it needs no "Fn as a modifier" switch in Lumi.
 const FN_SHIFT = "Tap+Fn+Shift";
 const TAP_GLYPHS = { Fn: "fn", Ctrl: "⌃", Alt: "⌥", Shift: "⇧", Super: "⌘" };
 const isTap = (accelerator) => accelerator.startsWith("Tap+");
+// fn held with a key (`Fn+KeyZ`, Lumi 1.116.0), which runs only while Lumi's
+// "Fn as a modifier" is on.
+const isFnChord = (accelerator) => accelerator.startsWith("Fn+");
 
 // An accelerator as Lumi writes one (`Ctrl+Shift+KeyV`), one key cap each,
 // in macOS's glyphs and order. A tap of modifiers (`Tap+Fn+Shift`, pressed
@@ -88,14 +100,19 @@ function capsOf(accelerator) {
   }
   const parts = accelerator.split("+");
   const key = parts.pop() || "";
-  const glyph = { Ctrl: "⌃", Control: "⌃", Alt: "⌥", Option: "⌥", Shift: "⇧", Super: "⌘", Cmd: "⌘", Command: "⌘" };
+  const glyph = { Fn: "fn", Ctrl: "⌃", Control: "⌃", Alt: "⌥", Option: "⌥", Shift: "⇧", Super: "⌘", Cmd: "⌘", Command: "⌘" };
   const mods = new Set(parts.map((part) => glyph[part] || part));
   const name = /^Key([A-Z])$/.exec(key)?.[1] ?? /^Digit([0-9])$/.exec(key)?.[1] ?? key;
-  return [...["⌃", "⌥", "⇧", "⌘"].filter((mod) => mods.has(mod)), name];
+  return [...["fn", "⌃", "⌥", "⇧", "⌘"].filter((mod) => mods.has(mod)), name];
 }
 
-// A tap reads "fn ⇧", its two keys apart, where a chord reads "⌃⇧V" as one.
-const glyphs = (accelerator) => capsOf(accelerator).join(isTap(accelerator) ? " " : "");
+// A tap reads "fn ⇧", its two keys apart, where a chord reads "⌃⇧V" as one
+// — and an fn chord "fn ⇧Z", fn being a word, as Lumi draws it.
+function glyphs(accelerator) {
+  const caps = capsOf(accelerator);
+  if (isTap(accelerator)) return caps.join(" ");
+  return caps[0] === "fn" ? `fn ${caps.slice(1).join("")}` : caps.join("");
+}
 
 // One `<kbd>` for each of `accelerator`'s key caps.
 const kbdsOf = (accelerator) =>
@@ -106,11 +123,20 @@ const kbdsOf = (accelerator) =>
   });
 
 // The combination a press makes, as Lumi's recorder writes it, or null for a
-// key no global shortcut can end on — a modifier still being held.
-function acceleratorOf(event) {
+// key no global shortcut can end on — a modifier still being held. `fnDown`
+// comes from Lumi (`lumi:fn`), since a `keydown` carries no fn; fn with the
+// function row is left out, macOS turning those into other keys first.
+function acceleratorOf(event, fnDown = false) {
   const key = /^(Key[A-Z]|Digit[0-9]|Space|F([1-9]|1[0-2]))$/.test(event.code) ? event.code : null;
   if (!key) return null;
-  const mods = [event.ctrlKey && "Ctrl", event.altKey && "Alt", event.shiftKey && "Shift", event.metaKey && "Super"].filter(Boolean);
+  if (fnDown && key.startsWith("F") && key !== "Space") return null;
+  const mods = [
+    fnDown && "Fn",
+    event.ctrlKey && "Ctrl",
+    event.altKey && "Alt",
+    event.shiftKey && "Shift",
+    event.metaKey && "Super",
+  ].filter(Boolean);
   return [...mods, key].join("+");
 }
 
@@ -126,6 +152,11 @@ function keyRow({ line, recorder, language, changed = () => {} }) {
   let own;
   // Lumi's Shortcuts switch, which every global key waits on.
   let shortcutsOn = true;
+  // Lumi's "Fn as a modifier" switch, which an fn chord waits on (`fnOn`,
+  // Lumi 1.116.0): null from an older Lumi, which takes no fn chord at all.
+  let fnOn = null;
+  // fn held, as Lumi tells it while recording (`lumi:fn`).
+  let fnDown = false;
   let recording = false;
   let busy = false;
   // Why the last press or write did not land, or "".
@@ -141,6 +172,7 @@ function keyRow({ line, recorder, language, changed = () => {} }) {
       if (!answer.ok) throw new Error();
       const all = await answer.json();
       shortcutsOn = all.on !== false;
+      fnOn = typeof all.fnOn === "boolean" ? all.fnOn : null;
       own = (all.ess || []).find((one) => one.command === "toggle") || null;
     } catch {
       own = null;
@@ -205,10 +237,11 @@ function keyRow({ line, recorder, language, changed = () => {} }) {
       stop();
       return;
     }
-    const got = acceleratorOf(event);
+    const got = acceleratorOf(event, fnDown);
     if (!got) return;
-    if (!/(^|\+)(Ctrl|Alt|Super)\+/.test(got)) {
-      said = fill(words().keyNeedsMod, { key: glyphs(got) });
+    if (!/(^|\+)(Fn|Ctrl|Alt|Super)\+/.test(got)) {
+      const need = fnOn === null ? words().keyNeedsModNoFn : fnOn ? words().keyNeedsMod : words().keyNeedsModFnOff;
+      said = fill(need, { key: glyphs(got) });
       draw();
       return;
     }
@@ -216,10 +249,16 @@ function keyRow({ line, recorder, language, changed = () => {} }) {
     void write(got);
   }
 
+  function fnMoved(event) {
+    fnDown = Boolean(event.detail && event.detail.down);
+  }
+
   async function record() {
     said = "";
     held = null;
     recording = true;
+    fnDown = false;
+    window.addEventListener("lumi:fn", fnMoved);
     window.addEventListener("keydown", take, true);
     window.addEventListener("lumi:shortcut-recording-ended", stop);
     draw();
@@ -233,11 +272,34 @@ function keyRow({ line, recorder, language, changed = () => {} }) {
   function stop() {
     if (!recording) return;
     recording = false;
+    fnDown = false;
+    window.removeEventListener("lumi:fn", fnMoved);
     window.removeEventListener("keydown", take, true);
     window.removeEventListener("lumi:shortcut-recording-ended", stop);
     void fetch("/__lumi__/shortcut-recording", { method: "DELETE" }).catch(() => {});
     draw();
   }
+
+  // Lumi's Settings on the Hyper key pane, where "Fn as a modifier" is.
+  // The key is read again once the page is back — in view, or its window
+  // given the keyboard again — so the line follows the switch.
+  let rereadOnReturn = false;
+  async function openFnSettings() {
+    const answer = await fetch("/__lumi__/show-lumi-settings", { method: "POST", body: JSON.stringify({ page: "fn-key" }) }).catch(() => null);
+    if (answer && !answer.ok) {
+      said = (await answer.text()) || `Lumi answered ${answer.status}`;
+      draw();
+      return;
+    }
+    rereadOnReturn = true;
+  }
+  function back() {
+    if (!rereadOnReturn || document.visibilityState !== "visible") return;
+    rereadOnReturn = false;
+    void read();
+  }
+  document.addEventListener("visibilitychange", back);
+  window.addEventListener("focus", back);
 
   function link(label, onclick) {
     const button = document.createElement("button");
@@ -282,6 +344,9 @@ function keyRow({ line, recorder, language, changed = () => {} }) {
       line.classList.add("bad");
     } else if (own.key && isTap(own.key) && shortcutsOn) {
       line.textContent = fill(w.keyTap, { keys: glyphs(own.key) });
+    } else if (own.key && isFnChord(own.key) && shortcutsOn && (own.waitsOnFn || fnOn === false)) {
+      line.replaceChildren(w.keyFnOff + " ", link(w.keyFnTurnOn, () => void openFnSettings()));
+      line.classList.add("bad");
     } else if (own.key) {
       line.textContent = !shortcutsOn ? w.keysOff : own.key === own.declared ? w.keyReady : fill(w.keyInstead, { declared });
       line.classList.toggle("bad", !shortcutsOn);
