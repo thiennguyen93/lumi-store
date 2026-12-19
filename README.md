@@ -318,6 +318,37 @@ taken the same way every time, without a Lumi build:
 
 Look at every picture before committing it: each must stay under 1 MB.
 
+## Store media
+
+The cover and preview clip Lumi's Discover draws for a featured extension
+are the store's, like `featured`: they live here, in
+`store-media/<id>/<slot>/`, not in the extension's repository, and changing
+them never needs a new version of the package.
+
+A *slot* is one place in one of Lumi's UI kits at one size, listed in
+`store-media/slots.json` with its cover size and its clip's size, length and
+weight. A new kit or a redesigned store **adds** a slot and never changes
+one: a Lumi asks only for the slots it draws, so the media made for a shipped
+Lumi stays right for it, and an extension can carry media for several slots
+at once. An extension with nothing for a slot is drawn from its icon's
+colours.
+
+A slot's folder holds:
+
+| File | |
+|---|---|
+| `cover.png` or `cover.jpg` | required; exactly the slot's cover size |
+| `preview.mp4` | optional; the clip played in the cover's place when somebody presses play — the slot's size, length and weight at most |
+| `preview.focus.json` | optional, with a clip: `{fps, step, points: [[x, y], …]}`, where the action is every `step` frames (0..1 of the clip), for the glass pane beside it to follow |
+
+`publish.py` checks every file against its slot — a PNG or JPEG by its bytes
+and size, an MP4 by its own boxes (size and length, no ffmpeg needed), the
+focus track's shape — refuses any folder or file it does not know, and
+publishes them named by their content under the entry's `media` in the index.
+A folder for an id the store does not list fails the PR. The first-party
+covers and clips are made in `lumi-promo/src/store-previews/` (Remotion), one
+render per slot.
+
 ## What CI enforces
 
 `scripts/publish.py` re-runs the checks Lumi's own installer runs —

@@ -384,6 +384,31 @@ YOUTUBE_ID_RE = re.compile(r"[A-Za-z0-9_-]{11}")
 # choice. A 404 on every one is a video that is not there — which is how a
 # mistyped link fails the pull request instead of shipping a dead tile.
 VIDEO_POSTERS = ["maxresdefault", "sddefault", "hqdefault"]
+# Store media: the cover and the preview clip Lumi's Discover draws for an
+# extension in its featured hero — store-owned, like `featured` itself, so
+# they live in this repository (`store-media/<id>/<slot>/`), not in the
+# extension's, and changing them never needs a new version of the package.
+# One set per *slot* (`store-media/slots.json`): one place in one of Lumi's
+# UI kits at one size. A new kit or a redesigned store adds a slot and never
+# changes one, so the media a shipped Lumi asks for stays what it was made
+# for; each Lumi asks only for the slots it draws. Files a slot may hold:
+#   cover.png | cover.jpg   the picture, exactly the slot's cover size
+#   preview.mp4             optional: the clip played in place of the
+#                           picture when somebody presses play
+#   preview.focus.json      optional, with a preview: where the action is
+#                           in the clip over time, for the pane beside it
+def media_dir() -> Path:
+    """`store-media/`, under whatever ROOT is now (tests point ROOT elsewhere)."""
+    return ROOT / "store-media"
+
+
+MEDIA_FILES = {
+    "cover.png": ("cover", "png"),
+    "cover.jpg": ("cover", "jpg"),
+    "preview.mp4": ("preview", "mp4"),
+    "preview.focus.json": ("focus", "json"),
+}
+MAX_FOCUS = 64 * 1024
 # `STORE.md` beside the manifest: the longer words for the extension's
 # page in Lumi's Extension Store, in the small markdown Lumi draws
 # (headings, lists, emphasis, code, https links). Store-only, like the
@@ -2807,6 +2832,189 @@ def published(entry_id: str, data: bytes, ext: str) -> str:
     return f"{BASE_URL}/{name}"
 
 
+def media_slots() -> dict:
+    """`store-media/slots.json`'s slots, checked: each with a cover size and,
+    when it takes a clip, the clip's size and ceilings."""
+    path = media_dir() / "slots.json"
+    if not path.exists():
+        return {}  # a store with no slots: any media folder is then refused as unknown
+    try:
+        slots = json.loads(path.read_text())["slots"]
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        sys.exit(f"error: store-media/slots.json: {e}")
+    for name, slot in slots.items():
+        ok = (
+            re.fullmatch(r"[a-z0-9][a-z0-9-]*", name)
+            and isinstance(slot.get("cover"), dict)
+            and all(isinstance(slot["cover"].get(k), int) and slot["cover"][k] > 0 for k in ("width", "height", "maxBytes"))
+            and (
+                "preview" not in slot
+                or all(isinstance(slot["preview"].get(k), (int, float)) and slot["preview"][k] > 0 for k in ("width", "height", "maxBytes", "maxSeconds"))
+            )
+        )
+        if not ok:
+            sys.exit(f"error: store-media/slots.json: the slot {name!r} is not a slot")
+    return slots
+
+
+def png_size(data: bytes):
+    """A PNG's (width, height) from its IHDR, or None."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
+        return None
+    return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+
+
+def jpeg_size(data: bytes):
+    """A JPEG's (width, height) from its first frame header, or None."""
+    if data[:3] != b"\xff\xd8\xff":
+        return None
+    i = 2
+    while i + 9 < len(data):
+        if data[i] != 0xFF:
+            return None
+        marker = data[i + 1]
+        if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+            i += 2
+            continue
+        length = int.from_bytes(data[i + 2:i + 4], "big")
+        if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+            return int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")
+        i += 2 + length
+    return None
+
+
+def mp4_info(data: bytes):
+    """An MP4's (seconds, width, height) read from its boxes — `mvhd` for the
+    length, the first `tkhd` with a size for the picture — or None when it is
+    not one. No ffmpeg: the check job reads the bytes it was given."""
+    if data[4:8] != b"ftyp":
+        return None
+
+    def boxes(start: int, end: int):
+        i = start
+        while i + 8 <= end:
+            size = int.from_bytes(data[i:i + 4], "big")
+            kind = data[i + 4:i + 8]
+            head = 8
+            if size == 1:
+                size = int.from_bytes(data[i + 8:i + 16], "big")
+                head = 16
+            elif size == 0:
+                size = end - i
+            if size < head or i + size > end:
+                return
+            yield kind, i + head, i + size
+            i += size
+
+    seconds = width = height = None
+    for kind, body, end in boxes(0, len(data)):
+        if kind != b"moov":
+            continue
+        for kind2, body2, end2 in boxes(body, end):
+            if kind2 == b"mvhd":
+                version = data[body2]
+                if version == 1:
+                    timescale = int.from_bytes(data[body2 + 20:body2 + 24], "big")
+                    duration = int.from_bytes(data[body2 + 24:body2 + 32], "big")
+                else:
+                    timescale = int.from_bytes(data[body2 + 12:body2 + 16], "big")
+                    duration = int.from_bytes(data[body2 + 16:body2 + 20], "big")
+                seconds = duration / timescale if timescale else None
+            elif kind2 == b"trak" and width is None:
+                for kind3, body3, end3 in boxes(body2, end2):
+                    if kind3 == b"tkhd":
+                        w = int.from_bytes(data[end3 - 8:end3 - 4], "big") >> 16
+                        h = int.from_bytes(data[end3 - 4:end3], "big") >> 16
+                        if w and h:
+                            width, height = w, h
+    if seconds is None or width is None:
+        return None
+    return seconds, width, height
+
+
+def focus_ok(data: bytes) -> bool:
+    """A focus track: `{fps, step, points: [[x, y], …]}`, every point inside
+    the clip (0..1). The pane beside the clip follows it; nothing else."""
+    try:
+        track = json.loads(data)
+    except ValueError:
+        return False
+    if not isinstance(track, dict) or set(track) != {"fps", "step", "points"}:
+        return False
+    fps, step, points = track["fps"], track["step"], track["points"]
+    if not (isinstance(fps, int) and 1 <= fps <= 120 and isinstance(step, int) and 1 <= step <= 30):
+        return False
+    return (
+        isinstance(points, list)
+        and 0 < len(points) <= 4000
+        and all(
+            isinstance(p, list) and len(p) == 2
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 1 for v in p)
+            for p in points
+        )
+    )
+
+
+def media_of(entry_id: str, slots: dict) -> dict:
+    """`store-media/<id>/`, checked against the slots: `{slot: {kind: (bytes,
+    ext)}}` — an empty dict for an extension with none. A folder or file the
+    store does not know fails the pull request rather than being skipped."""
+    folder = media_dir() / entry_id
+    if not folder.exists():
+        return {}
+    if folder.is_symlink() or not folder.is_dir():
+        fail(entry_id, "store-media/<id> is a folder of slots")
+    media = {}
+    for slot_dir in sorted(folder.iterdir()):
+        slot = slots.get(slot_dir.name)
+        if slot is None or slot_dir.is_symlink() or not slot_dir.is_dir():
+            fail(entry_id, f"store-media: {slot_dir.name!r} is not a slot in store-media/slots.json")
+        found = {}
+        for path in sorted(slot_dir.iterdir()):
+            known = MEDIA_FILES.get(path.name)
+            if known is None or path.is_symlink() or not path.is_file():
+                fail(entry_id, f"store-media/{slot_dir.name}: {path.name!r} is not one of {', '.join(MEDIA_FILES)}")
+            kind, ext = known
+            if kind in found:
+                fail(entry_id, f"store-media/{slot_dir.name}: more than one {kind}")
+            found[kind] = (path.read_bytes(), ext)
+        where = f"store-media/{slot_dir.name}"
+        if "cover" not in found:
+            fail(entry_id, f"{where}: a slot's media starts with its cover")
+        cover, ext = found["cover"]
+        want = (slot["cover"]["width"], slot["cover"]["height"])
+        size = png_size(cover) if ext == "png" else jpeg_size(cover)
+        if size is None:
+            fail(entry_id, f"{where}: the cover is not the {ext.upper()} it is named")
+        if size != want:
+            fail(entry_id, f"{where}: the cover is {size[0]}×{size[1]}; this slot takes {want[0]}×{want[1]}")
+        if len(cover) > slot["cover"]["maxBytes"]:
+            fail(entry_id, f"{where}: the cover is {len(cover)} bytes; this slot takes {slot['cover']['maxBytes']}")
+        if "preview" in found:
+            if "preview" not in slot:
+                fail(entry_id, f"{where}: this slot takes no clip")
+            clip = found["preview"][0]
+            info = mp4_info(clip)
+            if info is None:
+                fail(entry_id, f"{where}: the preview is not an MP4")
+            seconds, w, h = info
+            p = slot["preview"]
+            if (w, h) != (p["width"], p["height"]):
+                fail(entry_id, f"{where}: the preview is {w}×{h}; this slot takes {p['width']}×{p['height']}")
+            if seconds > p["maxSeconds"]:
+                fail(entry_id, f"{where}: the preview runs {seconds:.1f} s; this slot takes {p['maxSeconds']}")
+            if len(clip) > p["maxBytes"]:
+                fail(entry_id, f"{where}: the preview is {len(clip)} bytes; this slot takes {p['maxBytes']}")
+        if "focus" in found:
+            if "preview" not in found:
+                fail(entry_id, f"{where}: a focus track goes with a preview")
+            data = found["focus"][0]
+            if len(data) > MAX_FOCUS or not focus_ok(data):
+                fail(entry_id, f"{where}: the focus track is not {{fps, step, points: [[x, y], …]}} with every point in 0..1")
+        media[slot_dir.name] = found
+    return media
+
+
 def screenshots_of(entry_id: str, crate: Path, ext: dict) -> list:
     """`[extension] screenshots`, as (path, kind) pairs, read from the
     reviewed crate — never from a web build's output, the way icon.svg is
@@ -3313,6 +3521,13 @@ def main(check: bool = False, built: "Path | None" = None):
     listed = listed_entries()
     DIST.mkdir(parents=True, exist_ok=True)
     served = serving()
+    slots = media_slots()
+    # Media for an extension the store does not list is a typo in a folder
+    # name, not something to carry silently.
+    listed_ids = {one["id"] for one in listed}
+    for folder in sorted(media_dir().iterdir()) if media_dir().is_dir() else []:
+        if folder.name != "slots.json" and folder.name not in listed_ids:
+            sys.exit(f"error: store-media/{folder.name}: no listed extension has that id")
     index = []
     for entry in listed:
         entry_id = entry["id"]
@@ -3329,6 +3544,8 @@ def main(check: bool = False, built: "Path | None" = None):
         # the changelog, for the same reason; its picture is fetched with
         # the screenshots, below.
         video = video_of(entry_id, ext)
+        # The hero's media too: checked here, published with the pictures.
+        media = media_of(entry_id, slots)
         summaries = summaries_of(entry_id, releases)
         made_from = sources_sha256(entry_id, crate, ext)
         kept = carried(entry_id, ext["version"], made_from, served.get(entry_id))
@@ -3367,6 +3584,10 @@ def main(check: bool = False, built: "Path | None" = None):
             for shot, kind in screenshots_of(entry_id, crate, ext)
         ]
         poster_url = published(entry_id, video_poster(entry_id, video), "jpg") if video else ""
+        media_urls = {
+            slot: {kind: published(entry_id, data, ext) for kind, (data, ext) in found.items()}
+            for slot, found in media.items()
+        }
         details = details_of(entry_id, crate)
         details_url = published(entry_id, details, "md") if details is not None else ""
         icon_url = published(entry_id, icon.read_bytes(), "svg") if icon is not None else ""
@@ -3430,6 +3651,12 @@ def main(check: bool = False, built: "Path | None" = None):
                 # field rather than a row of `screenshots`, which a Lumi
                 # from before it downloads as a picture and would refuse.
                 "video": {"youtube": video, "poster": poster_url} if video else None,
+                # The featured hero's media, by slot: `{slot: {cover,
+                # preview?, focus?}}` as URLs — store-owned, from
+                # store-media/<id>/, checked against store-media/slots.json.
+                # A Lumi from before it ignores the field; a Lumi asks only
+                # for the slots its UI kit draws.
+                "media": media_urls,
                 "details": details_url,
                 # The release history: `[{version, date, notes, notesSha256,
                 # summary}]`, newest first — the author's CHANGELOG.md

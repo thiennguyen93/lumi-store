@@ -1,0 +1,35 @@
+{
+  "_comment": "The places Lumi's Extension Store draws an extension's cover and preview clip (publish.py, store-media). A slot is one place in one Lumi UI kit at one size. A new kit or a redesigned store adds a slot; it never changes one, so media made for a shipped Lumi stays right for it. Each Lumi asks only for the slots it draws; an extension with nothing for a slot is drawn from its icon's colours.",
+  "slots": {
+    "v2-discover-hero": {
+      "kit": "v2",
+      "where": "Discover's featured hero: the cover fills the card, the words sit on glass over its left 203 px, the clip plays in the picture area to the right",
+      "cover": {
+        "width": 1264,
+        "height": 500,
+        "maxBytes": 1048576
+      },
+      "preview": {
+        "width": 858,
+        "height": 500,
+        "maxSeconds": 15,
+        "maxBytes": 4194304
+      }
+    },
+    "v1-featured-banner": {
+      "kit": "v1",
+      "where": "The Featured plate's banner: the cover fills it, glass with the icon over its left third, the clip plays in the picture area to the right",
+      "cover": {
+        "width": 1264,
+        "height": 500,
+        "maxBytes": 1048576
+      },
+      "preview": {
+        "width": 810,
+        "height": 472,
+        "maxSeconds": 15,
+        "maxBytes": 4194304
+      }
+    }
+  }
+}
