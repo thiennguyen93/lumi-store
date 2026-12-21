@@ -77,8 +77,9 @@ function or key name. Do not guess signatures.
    extension installed from a file, newest first. Each has `during` (what
    ran: `command greet`, `event timer`, `node tidy`, `ui main config`,
    `lifecycle installed`), `said` (the error as Lumi reported it) and, for a
-   crash or a timeout, `detail` with the trap and your functions it was in,
-   innermost first. Read it after anything that did not do what you
+   crash or a timeout, `detail`: a panic's own sentence with its file and
+   line (`panicked at src/lib.rs:8:5: …`), the trap, and your functions it
+   was in, innermost first. Read it after anything that did not do what you
    expected, above all things that did not run from `lumi_extension_run`
    (events, timers, windows). Installing a new build clears the list.
 
@@ -209,6 +210,9 @@ From https://docs.lumikeys.app/extensions#how-a-run-works and the SDK page:
   blob from the component at most 4 MB, and the store at most 512 MB. `put`
   with `if_rev` can return `PutError::Conflict`: re-read and retry. Needs
   Lumi 1.25.0.
+- **Timers fire 30 s ahead at the soonest:** a shorter `When::After` is set
+  30 s ahead, and `Repeat::Every` is at least 30 s. Wait that long before
+  reading what a timer did.
 - **The clock is UTC** inside the component, with no time zone data. Use
   `time-zone`, timers' `Clock`, or `blob_save_dated` for local times.
 - **Window pages:** the CSP forbids inline `<script>` and `eval` (so no
