@@ -1,0 +1,12 @@
+{
+  "name": "lumi-store",
+  "description": "Agent skills for building Lumi extensions.",
+  "owner": { "name": "Thien Nguyen" },
+  "plugins": [
+    {
+      "name": "lumi-extension",
+      "source": "./skills/lumi-extension",
+      "description": "Write, build, package, install and debug Lumi extensions (Rust to WebAssembly)."
+    }
+  ]
+}

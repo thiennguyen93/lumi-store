@@ -1,0 +1,7 @@
+{
+  "name": "lumi-extension",
+  "description": "Write, build, package, install and debug Lumi extensions (Rust to WebAssembly).",
+  "version": "0.1.0",
+  "author": { "name": "Thien Nguyen" },
+  "homepage": "https://docs.lumikeys.app/extensions"
+}

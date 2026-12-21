@@ -1,0 +1,12 @@
+[extension]
+id = "dev.you.hello"
+name = "Hello"
+version = "0.1.0"
+description = "Counts what you selected."
+author = "You"
+min-lumi-version = "1.25.0"
+capabilities = ["accessibility"]
+
+[[command]]
+name = "greet"
+label = "Count the selection"

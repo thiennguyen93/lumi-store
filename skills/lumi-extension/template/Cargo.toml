@@ -1,0 +1,15 @@
+[package]
+name = "hello-lumi"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# An extension is a library with no `main`: Lumi calls into it.
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# 0.3 is the interface version Lumi speaks. Cargo.lock holds the exact
+# release; `cargo update` brings the newest 0.3.x.
+lumi-extension-api = "0.3"
+serde_json = "1"
