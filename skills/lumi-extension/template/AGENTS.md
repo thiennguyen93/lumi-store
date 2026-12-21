@@ -26,7 +26,7 @@ capability and its "Needs Lumi" version there before you use it.
 ```bash
 rustup target add wasm32-wasip2                # once
 cargo build --release --target wasm32-wasip2   # build only
-scripts/package.sh                             # build + <id>.tar.gz, prints its absolute path
+bash scripts/package.sh                        # build + <id>.tar.gz, prints its absolute path
 ```
 
 `package.sh` reads the id from `[extension]` in `manifest.toml` and the crate
@@ -48,8 +48,11 @@ name from `Cargo.toml`. It honours `CARGO_TARGET_DIR`.
 
 ## Rules
 
-- Declare every capability the code calls, and nothing more. A missing one is
-  refused by name at call time.
+- Declare every capability the code calls, and nothing more (`[]` is fine).
+  A missing one is refused by name at call time.
+- Params reach `run_command` as a JSON object of strings; check required
+  ones in code too. Recipes for storage, timers, windows and fetch:
+  `references/recipes.md` in the skill.
 - Keep `version` as `major.minor.patch`, and keep it the same in
   `manifest.toml` and `Cargo.toml`. Never change `id`.
 - Raise `min-lumi-version` to the newest "Needs Lumi" of what you use.

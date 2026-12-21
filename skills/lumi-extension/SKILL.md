@@ -32,14 +32,17 @@ function or key name. Do not guess signatures.
 ## Workflow
 
 1. **Scaffold.** Copy `template/` from this skill into a new directory. It is
-   the docs' first extension: one command, `greet`, that counts the selected
-   text. Then:
+   one command, `greet`, with a `name` param and no capability, answering
+   "Hello, world!". Then:
    - set `id` in `manifest.toml` (reverse-DNS, lowercase, e.g. `dev.you.thing`).
      The id can never change once people install it.
    - rename the crate in `Cargo.toml` if you like. `scripts/package.sh` reads
      both names.
    - keep `version` the same in `manifest.toml` and `Cargo.toml`.
    - check the target is installed: `rustup target add wasm32-wasip2`.
+   - for storage, timers, a window or fetching, start from
+     [references/recipes.md](references/recipes.md): each recipe there was
+     built and run against Lumi.
 2. **Write the code.** Implement `lumi::Guest` and call `lumi::register!` once
    at the crate root. The five methods are `run_command`, `run_node`,
    `run_ui`, `on_lifecycle` and `on_event`. Answer unknown names with
@@ -49,7 +52,7 @@ function or key name. Do not guess signatures.
    capability the code calls, every event it listens for (`events = [...]`), and
    `min-lumi-version` for the newest feature you use.
 4. **Build:** `cargo build --release --target wasm32-wasip2`.
-5. **Package:** `scripts/package.sh` builds and writes `<id>.tar.gz` (with
+5. **Package:** `bash scripts/package.sh` builds and writes `<id>.tar.gz` (with
    `manifest.toml`, `extension.wasm`, and `icon.svg`, `CHANGELOG.md` and `ui/`
    when they exist). It prints the absolute path.
 6. **Install.** See "Testing on the Mac" below. The review sheet says
@@ -58,6 +61,15 @@ function or key name. Do not guess signatures.
 7. **Run** the command, then **read what went wrong**, **fix**, rebuild,
    re-package, install again, and run again.
 
+## Params
+
+A command's params reach `run_command` as one JSON object whose values are
+all strings, whatever the field's `kind` — parse a `number` or `bool`
+yourself. A field left alone arrives at its manifest `default` (from a
+shortcut and from `lumi_extension_run` alike); one with no default that
+nobody filled is absent. `required` is asked only of the shortcut sheet, so
+check the value in code. The template's `param` helper reads one.
+
 ## Testing on the Mac
 
 **With the Lumi MCP server** (when the `lumi_*` tools are connected):
@@ -65,8 +77,11 @@ function or key name. Do not guess signatures.
 1. `lumi_extension_install` with `file` set to the absolute path of the
    `.tar.gz`. Lumi shows the person the same review sheet as a dropped file
    and installs only when they press Install, so tell them to look at Lumi.
-   A higher `version` of an installed id is offered as an update. Raise the
-   patch version when you want the new build offered as one.
+   A higher `version` of an installed id is offered as an update: raise the
+   patch version for every build you install. Installing waits on the
+   person — poll `lumi_extensions_list` every few seconds until the id and
+   version are there; if told a review is already showing, wait and ask
+   again.
 2. `lumi_extensions_list`: confirm it is installed and on, and see its
    commands and their params.
 3. `lumi_extension_set_on` with `on: true` if it is off.
@@ -94,7 +109,9 @@ paste the exact text.
 
 A command answer is not shown to the person. Use `lumi::alert(...)` to
 show something. When you test through `lumi_extension_run`, the returned
-string is what you read.
+string is what you read. MCP cannot see a window: "no problems" does not
+prove a page works, since a `call` that never happens leaves nothing
+behind — ask the person to look.
 
 ## Manifest checklist
 
@@ -108,10 +125,12 @@ refusals word for word.
 - [ ] `min-lumi-version` is exactly `major.minor.patch`, and at least the
       highest "Needs Lumi X" of anything you declare or call. The SDK 0.3
       floor is `1.25.0`.
-- [ ] `capabilities` lists only what the code calls. Missing one fails at
-      call time, by name. Extra ones cost trust on the review sheet.
-- [ ] Every `events = [...]` name has its capability (see the `events` row
-      in the manifest docs). An unknown name refuses the manifest.
+- [ ] `capabilities` lists only what the code calls (`[]` is fine). Missing
+      one fails at call time, by name. Extra ones cost trust on the review
+      sheet.
+- [ ] `events = [...]` is a key of `[extension]`, and every name in it has
+      its capability (see the `events` row in the manifest docs). An unknown
+      name refuses the manifest.
 - [ ] Every `[[command]]` and `[[node]]` has `name` and `label`. Node names
       use only letters, digits, `-` and `_`, and never change.
 - [ ] Field `kind`s are from the docs' list. `min`/`max`/`step` are only on
@@ -204,7 +223,9 @@ From https://docs.lumikeys.app/extensions#how-a-run-works and the SDK page:
   `applications`, plus `network` for a web address).
 - **`fetch`:** 10 s timeout, at most 5 redirects, 5 MiB response body (more
   is an error), and local network addresses are refused unless the person
-  allows it in Settings.
+  allows it in Settings. `lumi::Request` is at the crate's root; Lumi sends
+  `User-Agent: Lumi` unless you set one. Check `answer.ok` and turn a status
+  into a sentence.
 - **`storage`:** key names are **not** encrypted (keep secrets in values),
   keys are 1–128 characters of `a-z 0-9 . - _`, a value is at most 1 MB, a
   blob from the component at most 4 MB, and the store at most 512 MB. `put`
@@ -212,7 +233,8 @@ From https://docs.lumikeys.app/extensions#how-a-run-works and the SDK page:
   Lumi 1.25.0.
 - **Timers fire 30 s ahead at the soonest:** a shorter `When::After` is set
   30 s ahead, and `Repeat::Every` is at least 30 s. Wait that long before
-  reading what a timer did.
+  reading what a timer did. A timer can be told twice: skip a `fired.at`
+  that is not newer than the last one you kept.
 - **The clock is UTC** inside the component, with no time zone data. Use
   `time-zone`, timers' `Clock`, or `blob_save_dated` for local times.
 - **Window pages:** the CSP forbids inline `<script>` and `eval` (so no

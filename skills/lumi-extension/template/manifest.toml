@@ -1,12 +1,19 @@
 [extension]
-id = "dev.you.hello"
+id = "dev.you.hello"            # reverse-DNS, lowercase; never changes once people install it
 name = "Hello"
-version = "0.1.0"
-description = "Counts what you selected."
+version = "0.1.0"               # major.minor.patch, the same as Cargo.toml
+description = "Greets whoever you name."
 author = "You"
-min-lumi-version = "1.25.0"
-capabilities = ["accessibility"]
+min-lumi-version = "1.25.0"     # raise to the newest "Needs Lumi" of what you use
+capabilities = []               # list only what the code calls; [] is fine
+# events = ["timer"]            # what on_event hears — a key of [extension], each with its capability
 
 [[command]]
-name = "greet"
-label = "Count the selection"
+name = "greet"                  # what run_command receives
+label = "Say hello"             # what the action picker shows
+
+[[command.params]]
+name = "name"
+label = "Name"
+kind = "text"                   # text, textarea, number, bool, select, …
+default = "world"               # arrives when the field is left alone
