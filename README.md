@@ -20,13 +20,20 @@ after review.
    `Cargo.toml`. The developer guide is
    [docs.lumikeys.app/extensions](https://docs.lumikeys.app/extensions) —
    a first extension, the manifest, the SDK reference, windows and
-   publishing. `ext/dev.thiennguyen.sample/sample/` is a working
-   extension to copy from, and `ext/dev.thiennguyen.sample/api/` is the
-   SDK crate the guide's git dependency points at. The other two in-tree
+   publishing. Depend on the SDK from crates.io, as the guide does:
+   `lumi-extension-api = "0.3"`. `ext/dev.thiennguyen.sample/sample/` is a
+   working extension to copy from, and `ext/dev.thiennguyen.sample/api/` is
+   the source of that crate, published from here; the in-tree extensions
+   use it by path. The other two in-tree
    entries are fuller examples: `ext/dev.thiennguyen.keytest/` (a tab in
    Lumi's own Extensions pane) and `ext/dev.thiennguyen.rhythm/` (a
    game in a window of its own, network access and a hand-written
    front end).
+   Writing it with a coding agent? `skills/lumi-extension/` is a skill for
+   that, with a starter project: in Claude Code,
+   `/plugin marketplace add thiennguyen93/lumi-store`, then
+   `/plugin install lumi-extension@lumi-store`. Other agents can read its
+   `SKILL.md` directly.
 2. Open a PR that
    - adds your repo as a submodule under `ext/<your-extension-id>`,
      pinned to the exact commit you are submitting, and
