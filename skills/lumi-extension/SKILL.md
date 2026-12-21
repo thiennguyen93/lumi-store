@@ -70,6 +70,16 @@ shortcut and from `lumi_extension_run` alike); one with no default that
 nobody filled is absent. `required` is asked only of the shortcut sheet, so
 check the value in code. The template's `param` helper reads one.
 
+Kinds: `text`, `textarea`, `number`, `bool`, `select`, `segmented`,
+`slider`, `multiselect`, `template`, `app`, `keys` — `lumi_extensions_list`
+shows each param's kind as a manifest spells it.
+
+**What the person sees.** An `Ok` answer goes back to the caller —
+`lumi_extension_run`, a flow — and is never shown to someone pressing a
+shortcut: call `lumi::alert(&answer)?` when they should see it. An `Err`
+sentence *is* shown to them, worded "<Name> refused: …", so a failure they
+can act on is `Err("Check your internet connection and try again.")`.
+
 ## Testing on the Mac
 
 **With the Lumi MCP server** (when the `lumi_*` tools are connected):
@@ -81,7 +91,8 @@ check the value in code. The template's `param` helper reads one.
    patch version for every build you install. Installing waits on the
    person — poll `lumi_extensions_list` every few seconds until the id and
    version are there; if told a review is already showing, wait and ask
-   again.
+   again. The listed `version` tells you which build answers;
+   `lumi_extension_run` does not.
 2. `lumi_extensions_list`: confirm it is installed and on, and see its
    commands and their params.
 3. `lumi_extension_set_on` with `on: true` if it is off.

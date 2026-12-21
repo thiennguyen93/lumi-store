@@ -69,10 +69,13 @@ fn change_list(key: &str, change: impl Fn(&mut Vec<String>)) -> Result<Vec<Strin
 ## Work on a timer
 
 Needs `capabilities = ["timers"]` and `events = ["timer"]` under
-`[extension]`. The soonest a timer fires, and the shortest repeat, is
-30 seconds. A timer can be told twice: remember the last `at` and skip one
-that is not newer. `timers::list()` entries wrap the timer:
-`listed.timer.name`, `listed.due`.
+`[extension]`, and `min-lumi-version = "1.59.0"`. Lumi keeps your timers
+across restarts and updates and while you are switched off. The soonest a
+timer fires, and the shortest repeat, is 30 seconds. A timer can be told
+twice: remember the last `at` and skip one that is not newer. One told late
+— the Mac slept, Lumi was quit — has `fired.late` set and `fired.missed`
+holding the repeats folded into it: decide whether they count.
+`timers::list()` entries wrap the timer: `listed.timer.name`, `listed.due`.
 
 ```rust
 use lumi::timers::{Repeat, When};
@@ -191,8 +194,12 @@ to look, or check through a command what the page would have changed.
 ## Fetching
 
 Needs `capabilities = ["network"]`. `Request` and `Response` are at the
-crate's root. Lumi sends `User-Agent: Lumi` unless you set one; `Host` is
-Lumi's. Turn a failure into a sentence rather than a crash.
+crate's root. Lumi sends `User-Agent: Lumi` unless you set one, which is
+enough for APIs that refuse a request with none (GitHub's, tested); `Host`
+is Lumi's. Send the `Accept` the API serves, or none — an `Accept` it does
+not serve is answered 415. Two failures, two sentences: `fetch` itself
+failing (no network, refused address) and a status that is not `ok`.
+Return them as `Err`, which the person sees.
 
 ```rust
 fn fetch_text(url: &str) -> Result<String, String> {
