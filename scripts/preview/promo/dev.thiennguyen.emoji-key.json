@@ -79,6 +79,24 @@
         "label": "Big ones or many",
         "body": "From <b>8</b> big emoji in a row to <b>12</b> small ones."
       }
+    },
+    {
+      "headline": "Every emoji, in your skin tone",
+      "sub": "Set yours once, or right-click an emoji to use another just this time.",
+      "frame": "panel",
+      "width": 464,
+      "height": 440,
+      "zoom": 1.25,
+      "top": 218,
+      "left": 108,
+      "page": "panel.html",
+      "theme": "light",
+      "inset": "0",
+      "callout": {
+        "title": "Emoji Key",
+        "label": "All from the keyboard",
+        "body": "<b>Tab</b> goes to the next category, and the <b>arrow keys</b> pick from it."
+      }
     }
   ]
 }

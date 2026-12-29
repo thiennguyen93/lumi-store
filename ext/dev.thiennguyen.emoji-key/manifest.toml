@@ -12,7 +12,7 @@ homepage = "https://lumikeys.app/extensions/dev.thiennguyen.emoji-key/"
 # The store's pictures, 1280 × 800: promo pages drawn round the extension's
 # own pages (scripts/preview/promo/dev.thiennguyen.emoji-key.json, its scenes
 # in scripts/preview/shots/).
-screenshots = ["shots/1-chat.png", "shots/2-languages.png", "shots/3-kaomoji.png", "shots/4-settings.png"]
+screenshots = ["shots/1-chat.png", "shots/5-people.png", "shots/2-languages.png", "shots/3-kaomoji.png", "shots/4-settings.png"]
 # 1.79.0: `insert_at_caret`, which writes the emoji without going through the
 # clipboard. Everything else here is older.
 min-lumi-version = "1.79.0"
