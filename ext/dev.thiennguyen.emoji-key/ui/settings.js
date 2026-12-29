@@ -127,19 +127,6 @@ function hues() {
   return row(title, "", group);
 }
 
-function pinned() {
-  const pins = mine.pins.map((emoji) => {
-    const one = find(emoji);
-    const shown = one ? inTone(one, Number(settings.tone)) : emoji;
-    return make("button", {
-      type: "button", textContent: shown, ariaLabel: `${L("Unpin", "Bỏ ghim")} ${shown}`,
-      onclick: () => put({ ...mine, pins: mine.pins.filter((pin) => pin !== emoji) }, `${L("Unpinned", "Đã bỏ ghim")} ${shown}`),
-    });
-  });
-  const more = pins.length ? L("Click one to unpin it.", "Bấm vào emoji để bỏ ghim.") : L("Press ⌘P on an emoji in the panel to pin it.", "Nhấn ⌘P trên một emoji trong panel để ghim.");
-  return row(L("Pinned", "Đã ghim"), more, make("div", { className: "pins" }, ...pins));
-}
-
 const plain = (textContent, disabled, onclick) => make("button", { type: "button", textContent, disabled, onclick });
 
 // --- The page ---------------------------------------------------------------
@@ -189,7 +176,6 @@ function draw() {
     ),
     section(
       L("Your emoji", "Emoji của bạn"),
-      pinned(),
       toggle("show-used", L("Show recently used", "Hiện mục gần đây"), ""),
       ...(settings["show-used"] === "true" ? [choice("used-rows", L("Rows of recently used", "Số hàng gần đây"), "", ["1", "1"], ["2", "2"], ["3", "3"])] : []),
       row(

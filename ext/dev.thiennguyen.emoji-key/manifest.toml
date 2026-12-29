@@ -4,7 +4,7 @@
 [extension]
 id = "dev.thiennguyen.emoji-key"
 name = "Emoji Key"
-version = "0.2.10"
+version = "0.2.11"
 description = "Find any emoji by typing what you mean, in English or Vietnamese, and put it where you are typing."
 author = "Thien Nguyen"
 summary = "Press ⌥⌘Space, type what you mean and press Return: the emoji goes in where you are typing. Search takes English and Vietnamese at once, with or without accents, and the words people chat with: hihi finds 😁, huhu finds 😭. Works offline; what you search and use stays on this Mac."

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.11] - 2026-12-30
+
+### Changed
+
+- Settings no longer lists the pinned emoji. Pin and unpin them in the panel, with ⌘P or a right-click.
+
 ## [0.2.10] - 2026-12-30
 
 ### Changed

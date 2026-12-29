@@ -35,12 +35,9 @@ button.link:hover:not(:disabled) { background: none; text-decoration: underline;
 input[type="range"] { width: 150px; }
 output { width: 36px; color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
 
-.tones, .pins { display: flex; flex-wrap: wrap; gap: 3px; }
-.pins { justify-content: flex-end; max-width: 60%; }
-.tones button, .pins button { position: relative; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; font-size: 21px; line-height: 1; }
+.tones { display: flex; flex-wrap: wrap; gap: 3px; }
+.tones button { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; font-size: 21px; line-height: 1; }
 .tones button[aria-checked="true"] { background: var(--ring); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.pins button::after { content: "×"; position: absolute; top: -3px; right: -2px; width: 15px; height: 15px; border-radius: 50%; background: CanvasText; color: Canvas; font: 600 11px/14px system-ui; opacity: 0; }
-.pins button:hover::after, .pins button:focus-visible::after { opacity: 1; }
 
 /* The recorder (shortcut.js). */
 .status { height: 17px; display: flex; align-items: center; gap: 6px; }
