@@ -177,7 +177,7 @@ function draw() {
     section(
       L("Your emoji", "Emoji của bạn"),
       toggle("show-used", L("Show recently used", "Hiện mục gần đây"), ""),
-      ...(settings["show-used"] === "true" ? [choice("used-rows", L("Rows of recently used", "Số hàng gần đây"), "", ["1", "1"], ["2", "2"], ["3", "3"])] : []),
+      ...(settings["show-used"] === "true" ? [choice("used-rows", L("Rows of recently used", "Số hàng gần đây"), L("The most it takes up in the panel.", "Mục Gần đây dài tối đa mấy hàng trong panel."), ["1", "1"], ["2", "2"], ["3", "3"])] : []),
       row(
         L("Clear recently used", "Xoá mục gần đây"),
         uses ? L(`${uses} emoji, kept only on this Mac.`, `${uses} emoji, chỉ lưu trên máy này.`) : L("Nothing yet.", "Chưa có gì."),
