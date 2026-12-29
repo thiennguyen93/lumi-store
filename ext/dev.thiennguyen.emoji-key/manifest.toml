@@ -4,7 +4,7 @@
 [extension]
 id = "dev.thiennguyen.emoji-key"
 name = "Emoji Key"
-version = "0.2.8"
+version = "0.2.9"
 description = "Find any emoji by typing what you mean, in English or Vietnamese, and put it where you are typing."
 author = "Thien Nguyen"
 summary = "Press ⌥⌘Space, type what you mean and press Return: the emoji goes in where you are typing. Search takes English and Vietnamese at once, with or without accents, and the words people chat with: hihi finds 😁, huhu finds 😭. Works offline; what you search and use stays on this Mac."
@@ -13,6 +13,7 @@ homepage = "https://lumikeys.app/extensions/dev.thiennguyen.emoji-key/"
 # own pages (scripts/preview/promo/dev.thiennguyen.emoji-key.json, its scenes
 # in scripts/preview/shots/).
 screenshots = ["shots/1-chat.png", "shots/5-people.png", "shots/2-languages.png", "shots/3-kaomoji.png", "shots/4-settings.png"]
+video = "https://youtu.be/HpW68K-SPXc"
 # 1.79.0: `insert_at_caret`, which writes the emoji without going through the
 # clipboard. Everything else here is older.
 min-lumi-version = "1.79.0"

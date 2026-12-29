@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.9] - 2026-12-30
+
+### Added
+
+- A short demo video on Emoji Key's page in the Extension Store and on lumikeys.app: three searches, one very hard question. In Vietnamese, with English subtitles.
+
 ## [0.2.8] - 2026-12-30
 
 ### Added
