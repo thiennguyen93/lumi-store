@@ -203,6 +203,7 @@ function draw(stay = false) {
   }
   query.placeholder = query.ariaLabel = L("Search emoji", "Tìm emoji");
   clear.hidden = !query.value;
+  app.title = "⌘K";
   clear.ariaLabel = L("Clear search", "Xoá ô tìm");
   dressTone(tone);
 
@@ -278,7 +279,7 @@ function mark(id) {
   const called = shown?.called ?? "";
   if (group.textContent !== called) {
     group.textContent = called;
-    if (!still.matches) group.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" });
+    if (!still.matches && !root.classList.contains("unseen")) group.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" });
   }
   const toned = shown?.group === "1";
   tone.classList.toggle("away", !toned);
@@ -462,7 +463,11 @@ list.addEventListener("contextmenu", (event) => {
 
 // The name is the app's own menu, as in the menu bar: what this is, and its
 // settings.
-app.addEventListener("click", () => {
+app.addEventListener("click", () => openAppMenu());
+
+/** Open it, or close it when it is open. `byKey` lights its first item, for
+ *  Return and the arrows. */
+function openAppMenu(byKey = false) {
   const open = app.ariaExpanded !== "true";
   closePopups();
   if (!open) return;
@@ -471,14 +476,49 @@ app.addEventListener("click", () => {
   menu.replaceChildren(
     item("about", L("About Emoji Key", "Giới thiệu Emoji Key"), showAbout),
     make("div", { className: "line", role: "separator" }),
-    item("settings", L("Settings…", "Cài đặt…"), () => call("settings").catch(failed), "⌘,"),
+    item("settings", L("Settings…", "Cài đặt…"), openSettings, "⌘,"),
   );
   menu.hidden = false;
   app.ariaExpanded = "true";
   const at = app.getBoundingClientRect();
   menu.style.top = `${at.bottom + 4}px`;
   menu.style.left = `${at.right - menu.offsetWidth}px`;
-});
+  if (byKey) light(menu.querySelector("button"));
+}
+
+function openSettings() {
+  closePopups();
+  call("settings").catch(failed);
+}
+
+/** Light one item of the open menu, for the keys and the pointer alike, so
+ *  there is never one lit by each. */
+function light(item) {
+  menu.querySelector(".lit")?.classList.remove("lit");
+  item?.classList.add("lit");
+}
+
+menu.addEventListener("pointermove", (event) => light(event.target.closest("button")));
+menu.addEventListener("pointerleave", () => light(null));
+
+/** A key pressed with a menu open: whether it was the menu's. Down and up go
+ *  through its lines, round from the last to the first; left and right along
+ *  the skin tones. */
+function menuKey(key) {
+  const lines = [...menu.children].filter((line) => line.matches("button, .once"));
+  const lit = menu.querySelector(".lit");
+  const at = lines.findIndex((line) => line.contains(lit));
+  if (key === "Enter" && lit) lit.click();
+  else if (key === "ArrowDown" || key === "ArrowUp") {
+    const step = key === "ArrowDown" ? 1 : -1;
+    const next = lines[at < 0 ? (step > 0 ? 0 : lines.length - 1) : (at + step + lines.length) % lines.length];
+    light(next.matches("button") ? next : next.firstElementChild);
+  } else if ((key === "ArrowRight" || key === "ArrowLeft") && lit?.closest(".once")) {
+    const beside = key === "ArrowRight" ? lit.nextElementSibling : lit.previousElementSibling;
+    if (beside) light(beside);
+  } else return key.startsWith("Arrow");
+  return true;
+}
 
 // --- About -------------------------------------------------------------------
 
@@ -610,6 +650,7 @@ addEventListener("keydown", (event) => {
     });
   }
   if (event.key === "Tab" && !event.metaKey && !event.ctrlKey && !event.altKey) return run(() => turn(event.shiftKey ? -1 : 1));
+  if (!menu.hidden && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && menuKey(event.key)) return event.preventDefault();
   const last = rows.length - 1;
   const go = (move) => {
     closePopups();
@@ -627,7 +668,8 @@ addEventListener("keydown", (event) => {
       ArrowDown: () => ((row = last), (column = rows[last].length - 1)),
     }[event.key];
     if (one && far) return run(() => go(far));
-    if (event.key === ",") return run(() => call("settings").catch(failed));
+    if (event.code === "KeyK") return run(() => openAppMenu(true));
+    if (event.key === ",") return run(openSettings);
     if (one && event.code === "KeyP") return run(() => pin(one));
     // With text selected in the field, ⌘C is that text's.
     if (one && event.code === "KeyC" && query.selectionStart === query.selectionEnd) return run(() => copy(one));
@@ -652,6 +694,10 @@ addEventListener("keydown", (event) => {
 // --- What Lumi says ---------------------------------------------------------
 
 function startOver() {
+  // At once, with nothing moving: WebKit holds a hidden page's transitions at
+  // their first frame, so one begun here would run at the next opening, and
+  // About would be seen leaving a panel opened for the emoji.
+  root.classList.add("unseen");
   turnTo(false);
   clearTimeout(saying);
   closePopups();
@@ -666,10 +712,14 @@ function startOver() {
   void list.offsetTop;
   list.style.display = "";
   draw();
+  for (const moving of root.getAnimations({ subtree: true })) moving.finish();
 }
 
 addEventListener("lumi:hidden", startOver);
-addEventListener("lumi:shown", () => query.focus());
+addEventListener("lumi:shown", () => {
+  root.classList.remove("unseen");
+  query.focus();
+});
 addEventListener("lumi:keyboard", (event) => (event.detail?.held ? query.focus() : closePopups()));
 addEventListener("lumi:message", (event) => {
   if (!event.detail?.pressed) return take(event.detail);

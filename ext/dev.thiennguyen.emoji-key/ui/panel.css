@@ -130,6 +130,8 @@ kbd { min-width: 19px; height: 19px; display: inline-grid; place-items: center; 
    comes, a step to the side, and keeps where it was. */
 #panel > :not(.about) { transition: opacity 0.18s ease-out, transform 0.18s ease-out; }
 #panel.in-about > :not(.about) { opacity: 0; transform: translateX(-12px); pointer-events: none; }
+/* Off screen, a change is made and not played (`startOver`). */
+#panel.unseen, #panel.unseen * { transition: none; }
 .about { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 0 24px 16px; opacity: 0; transform: translateX(12px); pointer-events: none; transition: opacity 0.18s ease-out, transform 0.18s ease-out; outline: 0; }
 .in-about .about { opacity: 1; transform: none; pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { #panel > *, #panel > :not(.about) { transition: none; } }
@@ -157,11 +159,11 @@ kbd { min-width: 19px; height: 19px; display: inline-grid; place-items: center; 
 .tones button[aria-checked="true"] { background: var(--chosen); }
 .menu { min-width: 172px; }
 .menu > button { width: 100%; height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 8px; border-radius: 7px; }
-.menu > button:hover:not(:disabled) { background: var(--hue); color: #fff; }
+.menu > button.lit { background: var(--hue); color: #fff; }
 .menu svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .menu .keys { margin-left: auto; padding-left: 22px; opacity: 0.55; }
 .menu .line { height: 0.5px; margin: 5px 8px; background: var(--hair); }
 .menu .label { padding: 2px 8px 3px; color: var(--dim); font-size: 11px; font-weight: 600; }
 .menu .once { display: flex; }
 .menu .once button { width: 32px; height: 32px; border-radius: 7px; font-size: 20px; }
-.menu .once button:hover:not(:disabled) { background: var(--wash); }
+.menu .once button.lit { background: var(--wash); }

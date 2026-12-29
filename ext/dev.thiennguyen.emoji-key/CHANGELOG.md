@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.8] - 2026-12-30
+
+### Added
+
+- **⌘K opens the Lumi Emoji menu**, with About and Settings. The arrow keys and Return work in it, and in the right-click menu.
+
+### Fixed
+
+- The panel always opens on the emoji. Closed while About was showing, it no longer shows About for a moment the next time.
+
 ## [0.2.6] - 2026-12-30
 
 The first release.
