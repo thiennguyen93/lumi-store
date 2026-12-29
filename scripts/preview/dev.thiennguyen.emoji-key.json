@@ -1,0 +1,17 @@
+{
+  "mine": {
+    "pins": ["👍", "🎉", "🙏", "🔥", "¯\\_(ツ)_/¯", "(╯°□°)╯︵ ┻━┻", "(^_^)"],
+    "used": [
+      { "emoji": "😂", "weight": 9, "at": 1 },
+      { "emoji": "❤️", "weight": 8, "at": 1 },
+      { "emoji": "😭", "weight": 7, "at": 1 },
+      { "emoji": "(╥﹏╥)", "weight": 6.5, "at": 1 },
+      { "emoji": "🥰", "weight": 6, "at": 1 },
+      { "emoji": "👀", "weight": 5, "at": 1 },
+      { "emoji": "ʕ•ᴥ•ʔ", "weight": 4.5, "at": 1 },
+      { "emoji": "🍜", "weight": 4, "at": 1 },
+      { "emoji": "☕", "weight": 3, "at": 1 },
+      { "emoji": "٩(◕‿◕)۶", "weight": 2, "at": 1 }
+    ]
+  }
+}

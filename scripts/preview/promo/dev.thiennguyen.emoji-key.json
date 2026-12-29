@@ -1,0 +1,84 @@
+{
+  "color": "#e07b0a",
+  "backdrop": {
+    "background": "radial-gradient(760px 560px at 8% 0%, #ffe9a8, transparent 70%), radial-gradient(820px 620px at 100% 4%, #ffc6d9, transparent 70%), radial-gradient(900px 640px at 88% 108%, #c9c4ff, transparent 72%), radial-gradient(760px 560px at 0% 104%, #ffd3b0, transparent 70%), #fff4ec",
+    "headline": "#1d1d1f",
+    "sub": "rgba(29, 29, 31, 0.72)",
+    "shadow": "0 26px 70px rgba(94, 52, 92, 0.24), 0 0 0 1px rgba(0, 0, 0, 0.06)"
+  },
+  "shots": [
+    {
+      "headline": "Type it the way you chat",
+      "sub": "hihi finds 😁 and huhu finds 😭. Press Return and it goes in where you are typing.",
+      "frame": "panel",
+      "width": 464,
+      "height": 440,
+      "zoom": 1.25,
+      "top": 218,
+      "left": 592,
+      "page": "panel.html",
+      "theme": "light",
+      "inset": "0",
+      "callout": {
+        "title": "Emoji Key",
+        "label": "One shortcut, in any app",
+        "body": "Press <b>⌥⌘Space</b>, type what you mean, press <b>Return</b>.",
+        "side": "left"
+      }
+    },
+    {
+      "headline": "English and Vietnamese at once",
+      "sub": "With accents or without, and no language to switch.",
+      "frame": "panel",
+      "width": 464,
+      "height": 440,
+      "zoom": 1.25,
+      "top": 218,
+      "left": 108,
+      "page": "panel.html",
+      "theme": "dark",
+      "inset": "0",
+      "callout": {
+        "title": "Emoji Key",
+        "label": "Any of these will do",
+        "body": "<b>cat</b>, <b>mèo</b> and <b>meo</b> all find 🐱. So do <b>:)</b> for 🙂 and <b>&lt;3</b> for ❤️."
+      }
+    },
+    {
+      "headline": "Kaomoji, sorted by mood",
+      "sub": "More than a hundred, in a tab of their own and right under what you search for.",
+      "frame": "panel",
+      "width": 464,
+      "height": 440,
+      "zoom": 1.25,
+      "top": 218,
+      "left": 592,
+      "page": "panel.html",
+      "theme": "dark",
+      "inset": "0",
+      "callout": {
+        "title": "Emoji Key",
+        "label": "Yours come first",
+        "body": "<b>⌘P</b> pins the ones you always want. The ones you use most are next.",
+        "side": "left"
+      }
+    },
+    {
+      "headline": "Make the panel yours",
+      "sub": "Its size, glass, colors and layout, and where on the screen it opens.",
+      "window": "Lumi Settings",
+      "tab": "Extensions › Emoji Key",
+      "width": 680,
+      "height": 440,
+      "zoom": 1.25,
+      "top": 250,
+      "page": "settings.html",
+      "theme": "light",
+      "callout": {
+        "title": "Emoji Key",
+        "label": "Big ones or many",
+        "body": "From <b>8</b> big emoji in a row to <b>12</b> small ones."
+      }
+    }
+  ]
+}

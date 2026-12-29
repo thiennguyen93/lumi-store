@@ -1,0 +1,314 @@
+# Emoji Key's manifest: a shortcut opens a panel of every emoji, searched in
+# English and Vietnamese, and the one picked goes in where the person is
+# typing.
+[extension]
+id = "dev.thiennguyen.emoji-key"
+name = "Emoji Key"
+version = "0.2.6"
+description = "Find any emoji by typing what you mean, in English or Vietnamese, and put it where you are typing."
+author = "Thien Nguyen"
+summary = "Press ⌥⌘Space, type what you mean and press Return: the emoji goes in where you are typing. Search takes English and Vietnamese at once, with or without accents, and the words people chat with: hihi finds 😁, huhu finds 😭. Works offline; what you search and use stays on this Mac."
+homepage = "https://lumikeys.app/extensions/dev.thiennguyen.emoji-key/"
+# The store's pictures, 1280 × 800: promo pages drawn round the extension's
+# own pages (scripts/preview/promo/dev.thiennguyen.emoji-key.json, its scenes
+# in scripts/preview/shots/).
+screenshots = ["shots/1-chat.png", "shots/2-languages.png", "shots/3-kaomoji.png", "shots/4-settings.png"]
+# 1.79.0: `insert_at_caret`, which writes the emoji without going through the
+# clipboard. Everything else here is older.
+min-lumi-version = "1.79.0"
+# `accessibility` and `input` write the emoji at the caret, or over what is
+# selected. `clipboard` is for Copy, and for apps that say nothing of their
+# caret, where Lumi has to look with a copy first. `preload` has the panel
+# loaded before the first press.
+capabilities = ["accessibility", "input", "clipboard", "preload"]
+
+# The shortcut is set on the Settings tab, so Lumi's own Shortcuts tab is
+# hidden.
+[tabs.settings]
+page = "settings.html"
+default = true
+
+[tabs.shortcuts]
+hidden = true
+
+[[command]]
+name = "open"
+label = "Open Emoji Key"
+icon = "smile"
+
+[[shortcut]]
+command = "open"
+key = "alt+cmd+space"
+
+# The panel. It opens where it was last dragged to, or, by the "Opens"
+# setting, in the middle or at the pointer (`place` in src/lib.rs).
+[[window]]
+name = "panel"
+title = "Emoji Key"
+path = "panel.html"
+kind = "panel"
+position = "center"
+remember-frame = true
+material = "popover"
+keep-alive = true
+preload = true
+width = 464
+height = 440
+
+# The language of the panel and the Settings tab. Search takes both always.
+[[settings]]
+name = "language"
+label = "Language"
+kind = "select"
+default = "en"
+
+[[settings.options]]
+value = "en"
+label = "English"
+
+[[settings.options]]
+value = "vi"
+label = "Tiếng Việt"
+
+[[settings]]
+name = "appearance"
+label = "Appearance"
+kind = "select"
+default = "system"
+
+[[settings.options]]
+value = "system"
+label = "System"
+
+[[settings.options]]
+value = "light"
+label = "Light"
+
+[[settings.options]]
+value = "dark"
+label = "Dark"
+
+[[settings]]
+name = "glass"
+label = "Glass"
+kind = "select"
+default = "popover"
+
+[[settings.options]]
+value = "popover"
+label = "Clear"
+
+[[settings.options]]
+value = "sidebar"
+label = "Frosted"
+
+[[settings]]
+name = "solid"
+label = "Background"
+kind = "number"
+min = 0
+max = 100
+step = 5
+default = "70"
+
+[[settings]]
+name = "highlight"
+label = "Highlight color"
+kind = "select"
+default = "blue"
+
+[[settings.options]]
+value = "blue"
+label = "Blue"
+
+[[settings.options]]
+value = "purple"
+label = "Purple"
+
+[[settings.options]]
+value = "pink"
+label = "Pink"
+
+[[settings.options]]
+value = "orange"
+label = "Orange"
+
+[[settings.options]]
+value = "green"
+label = "Green"
+
+[[settings.options]]
+value = "gray"
+label = "Gray"
+
+# The sizes themselves are SIZES in ui/look.js.
+[[settings]]
+name = "size"
+label = "Panel size"
+kind = "select"
+default = "medium"
+
+[[settings.options]]
+value = "small"
+label = "Small"
+
+[[settings.options]]
+value = "medium"
+label = "Medium"
+
+[[settings.options]]
+value = "large"
+label = "Large"
+
+[[settings]]
+name = "columns"
+label = "Emoji in a row"
+kind = "select"
+default = "10"
+
+[[settings.options]]
+value = "8"
+label = "8"
+
+[[settings.options]]
+value = "10"
+label = "10"
+
+[[settings.options]]
+value = "12"
+label = "12"
+
+[[settings]]
+name = "opens"
+label = "Opens"
+kind = "select"
+default = "last"
+
+[[settings.options]]
+value = "last"
+label = "Where I left it"
+
+[[settings.options]]
+value = "center"
+label = "Middle"
+
+[[settings.options]]
+value = "pointer"
+label = "Pointer"
+
+[[settings]]
+name = "groups"
+label = "Category bar"
+kind = "select"
+default = "top"
+
+[[settings.options]]
+value = "top"
+label = "Top"
+
+[[settings.options]]
+value = "bottom"
+label = "Bottom"
+
+[[settings.options]]
+value = "hidden"
+label = "Hidden"
+
+[[settings]]
+name = "titles"
+label = "Section titles"
+kind = "bool"
+default = "true"
+
+[[settings]]
+name = "details"
+label = "Name and keys"
+kind = "bool"
+default = "true"
+
+[[settings]]
+name = "enlarge"
+label = "Enlarge the selected emoji"
+kind = "bool"
+default = "false"
+
+[[settings]]
+name = "tone"
+label = "Default skin tone"
+kind = "select"
+default = "0"
+
+[[settings.options]]
+value = "0"
+label = "Default"
+
+[[settings.options]]
+value = "1"
+label = "Light"
+
+[[settings.options]]
+value = "2"
+label = "Medium-light"
+
+[[settings.options]]
+value = "3"
+label = "Medium"
+
+[[settings.options]]
+value = "4"
+label = "Medium-dark"
+
+[[settings.options]]
+value = "5"
+label = "Dark"
+
+[[settings]]
+name = "after"
+label = "After inserting"
+kind = "select"
+default = "close"
+
+[[settings.options]]
+value = "close"
+label = "Close"
+
+[[settings.options]]
+value = "keep"
+label = "Keep open"
+
+[[settings]]
+name = "chat-words"
+label = "Vietnamese chat words"
+kind = "bool"
+default = "true"
+
+[[settings]]
+name = "kaomoji"
+label = "Kaomoji"
+kind = "bool"
+default = "true"
+
+[[settings]]
+name = "show-used"
+label = "Show frequently used"
+kind = "bool"
+default = "true"
+
+[[settings]]
+name = "used-rows"
+label = "Rows of frequently used"
+kind = "select"
+default = "2"
+
+[[settings.options]]
+value = "1"
+label = "1"
+
+[[settings.options]]
+value = "2"
+label = "2"
+
+[[settings.options]]
+value = "3"
+label = "3"
+

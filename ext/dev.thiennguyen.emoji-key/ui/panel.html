@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- The panel (`[[window]] panel`): search, the groups, the emoji, and what
+     the keys do. Lumi draws the glass under it; panel.js draws the rest. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Emoji Key</title>
+  <link rel="stylesheet" href="/__lumi__/lumi.css">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <main id="panel">
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="query" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" autofocus>
+      <button type="button" class="quiet" id="clear" tabindex="-1" hidden>×</button>
+      <button type="button" class="lumi" id="app" tabindex="-1" aria-haspopup="menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="edge" d="M10.59 4.81 Q12 3.4 13.41 4.81 L19.19 10.59 Q20.6 12 19.19 13.41 L13.41 19.19 Q12 20.6 10.59 19.19 L4.81 13.41 Q3.4 12 4.81 10.59 Z"/><path class="bolt" d="M13.0 7.2 L9.2 12.9 L11.5 12.9 L11.0 16.8 L14.8 11.1 L12.5 11.1 Z"/></svg>
+        Lumi Emoji
+        <svg class="more" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </div>
+    <div class="groups" id="groups"></div>
+    <div class="heading" id="heading">
+      <h2 id="group"></h2>
+      <button type="button" class="tone away" id="tone" tabindex="-1" aria-haspopup="true" aria-expanded="false"></button>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="details" id="details"></div>
+    <div class="popup tones" id="tones" hidden></div>
+    <div class="popup menu" id="menu" role="menu" hidden></div>
+    <!-- About, over the rest of the panel and in its place while it is up. -->
+    <section class="about" id="about" aria-labelledby="about-name" tabindex="-1" inert>
+      <header class="top">
+        <button type="button" class="back" id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <h1 id="about-name"></h1>
+      </header>
+      <div class="who">
+        <svg class="app-icon" aria-hidden="true" viewBox="0 0 64 64">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffd34d"/>
+              <stop offset="1" stop-color="#ff9f1c"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="14" fill="url(#g)"/>
+          <rect x="11" y="13" width="42" height="42" rx="11" fill="#c96a08" fill-opacity="0.55"/>
+          <rect x="11" y="9" width="42" height="41" rx="11" fill="#ffffff"/>
+          <circle cx="25" cy="25" r="3.2" fill="#7d3208"/>
+          <circle cx="39" cy="25" r="3.2" fill="#7d3208"/>
+          <path d="M22 33c2.500 6 17.500 6 20 0" fill="none" stroke="#7d3208" stroke-width="3.400" stroke-linecap="round"/>
+        </svg>
+        <h2>Emoji Key</h2>
+        <p class="version" id="version"></p>
+        <p class="what" id="what"></p>
+      </div>
+      <button type="button" class="site" id="site"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="edge" d="M10.59 4.81 Q12 3.4 13.41 4.81 L19.19 10.59 Q20.6 12 19.19 13.41 L13.41 19.19 Q12 20.6 10.59 19.19 L4.81 13.41 Q3.4 12 4.81 10.59 Z"/><path class="bolt" d="M13.0 7.2 L9.2 12.9 L11.5 12.9 L11.0 16.8 L14.8 11.1 L12.5 11.1 Z"/></svg><span id="site-word"></span></button>
+      <p class="thanks" id="thanks"></p>
+    </section>
+  </main>
+  <script type="module" src="panel.js"></script>
+</body>
+</html>
