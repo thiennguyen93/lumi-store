@@ -208,7 +208,7 @@ PROMO = """<!doctype html>
   .menubar .item {{ display: grid; place-items: center; height: 100%; background: {menubar_pressed}; }}
   .menubar .item img {{ display: block; {menubar_filter} }}
   .arrow {{ position: absolute; width: 0; height: 0; border-style: solid; border-color: transparent; }}
-</style></head>
+{backdrop}</style></head>
 <body>
   <h1>{headline}</h1>
   <p class="sub">{sub}</p>
@@ -344,6 +344,19 @@ CALLOUT = """<div class="callout" style="{side}">
   </div>"""
 
 
+def backdrop_css(backdrop: dict) -> str:
+    """A spec's own background in place of its colour over the dark:
+    `{"background", "headline", "sub", "shadow"}`, each CSS and each
+    optional. For a colour the dark muddies: orange turns brown."""
+    rules = {
+        "background": "body {{ background: {}; }}",
+        "headline": "h1 {{ color: {}; }}",
+        "sub": "p.sub {{ color: {}; }}",
+        "shadow": ".window, .callout {{ box-shadow: {}; }}",
+    }
+    return "\n  ".join(rule.format(backdrop[key]) for key, rule in rules.items() if key in backdrop)
+
+
 def promo_page(spec: dict, n: int, name: str, ui_dir: "Path | None" = None) -> str:
     """Shot `n` (from 1) of a promo spec, as the page to photograph. The
     spec is the store maintainer's own file; its strings are written in as
@@ -404,6 +417,7 @@ def promo_page(spec: dict, n: int, name: str, ui_dir: "Path | None" = None) -> s
         headline=shot["headline"],
         sub=shot.get("sub", ""),
         color=spec.get("color", "#378add"),
+        backdrop=backdrop_css(shot.get("backdrop") or spec.get("backdrop") or {}),
         # A dark page's own Canvas, so its inset and the window are one colour.
         canvas="transparent" if clear else "#121212" if dark else "#ffffff",
         mark_side="left: auto; right: 28px" if callout and callout.get("side") == "left" else "",
