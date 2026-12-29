@@ -27,6 +27,8 @@ Drag the panel anywhere and it opens there next time. In Settings you can change
 
 Emoji Key works offline and has no network access. What you pin and use stays on your Mac.
 
-## If ⌥⌘Space does nothing
+## The shortcut
 
-macOS can use the same keys for a Finder search window. Turn that off in **System Settings › Keyboard › Keyboard Shortcuts › Spotlight**, or record another shortcut on Emoji Key's Settings tab.
+macOS has **⌥⌘Space** open a Finder search window. With Emoji Key on, it opens Emoji Key instead. To keep it for Finder, record another shortcut on Emoji Key's Settings tab.
+
+Should Finder's window ever open instead, turn off **Show Finder search window** in **System Settings › Keyboard › Keyboard Shortcuts › Spotlight**.
