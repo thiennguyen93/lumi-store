@@ -71,7 +71,7 @@ after review.
    screenshots = ["shots/panel.png", "shots/settings.png"]
    ```
 
-   At most 4, each a PNG or JPEG of at most 1 MB, made at 16:10 (1280×800)
+   At most 8, each a PNG or JPEG of at most 1 MB, made at 16:10 (1280×800)
    so Lumi's frames show them whole. Lumi's installer ignores the key; the
    store publishes the files beside your package. How the first-party
    extensions' pictures are made is under "Store pictures" below.
