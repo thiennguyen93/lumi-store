@@ -59,7 +59,7 @@
       "callout": {
         "title": "Emoji Key",
         "label": "Yours come first",
-        "body": "<b>⌘P</b> pins the ones you always want. The ones you use most are next.",
+        "body": "<b>⌘P</b> pins the ones you always want. The ones you just used are next.",
         "side": "left"
       }
     },

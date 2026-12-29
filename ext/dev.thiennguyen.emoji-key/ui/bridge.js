@@ -1,6 +1,7 @@
 // Asking Lumi: the component's answers, the settings, the panel's own window.
 
 import { DEFAULTS } from "./look.js";
+import { newestFirst } from "./used.js";
 
 async function ask(path, method, body) {
   const answer = await fetch(`/__lumi__/${path}`, body === undefined ? { method } : { method, body: JSON.stringify(body) });
@@ -29,4 +30,4 @@ export const hideTip = () => ask("tip", "DELETE");
 export const dragWindow = () => ask("drag", "POST");
 
 /** What is pinned and used, in the shape src/mine.rs keeps. */
-export const mineOf = (value) => ({ pins: value?.pins ?? [], used: value?.used ?? [] });
+export const mineOf = (value) => ({ pins: value?.pins ?? [], used: newestFirst(value?.used ?? []) });

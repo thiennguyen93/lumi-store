@@ -5,6 +5,7 @@
 import { call, dragWindow, hideTip, mineOf, readSettings, resize, saveSettings, settled, showTip } from "./bridge.js";
 import { HUES, SIZES } from "./look.js";
 import { ALL, KAO, MOODS, find, findAny, inTone, search, searchKaomoji } from "./search.js";
+import { useOne } from "./used.js";
 
 const $ = (id) => document.getElementById(id);
 const [root, query, clear, tone, groups, list, details, tones, menu, heading, group, app] = ["panel", "query", "clear", "tone", "groups", "list", "details", "tones", "menu", "heading", "group", "app"].map($);
@@ -96,7 +97,7 @@ function wear() {
 /** What to show: what was searched for, the kaomoji, or every emoji. */
 function sections() {
   if (query.value.trim()) {
-    const most = mine.used[0]?.weight || 1;
+    const most = Math.max(...mine.used.map((used) => used.weight)) || 1;
     const weights = new Map(mine.used.map((used) => [find(used.emoji), used.weight / most]));
     const found = search(query.value, { shown, used: (one) => weights.get(one) ?? 0, chat: settings["chat-words"] === "true" });
     const faces = kaomojiOn() ? searchKaomoji(query.value, wide() * (found.length ? 3 : 8)) : [];
@@ -106,7 +107,7 @@ function sections() {
   }
   if (inKaomoji) {
     const own = [["pins", "", L("Pinned", "Đã ghim"), kept(mine.pins).filter((one) => one.kaomoji)]];
-    if (settings["show-used"] === "true") own.push(["used", "", L("Frequently used", "Hay dùng"), kept(mine.used.map((one) => one.emoji)).filter((one) => one.kaomoji && !isPinned(one)).slice(0, wide() * 2)]);
+    if (settings["show-used"] === "true") own.push(["used", "", L("Recently used", "Gần đây"), kept(mine.used.map((one) => one.emoji)).filter((one) => one.kaomoji && !isPinned(one)).slice(0, wide() * 2)]);
     return [...own.filter(([, , , held]) => held.length), ...MOODS.map(([english, vietnamese], mood) => [`mood${mood}`, "", L(english, vietnamese), KAO.filter((one) => one.kaomoji === mood + 1)])];
   }
   return emojiSections();
@@ -117,7 +118,7 @@ function emojiSections() {
   const own = [["pins", "📌", L("Pinned", "Đã ghim"), kept(mine.pins).filter((one) => !one.kaomoji)]];
   if (settings["show-used"] === "true") {
     const used = kept(mine.used.map((one) => one.emoji)).filter((one) => !one.kaomoji && !isPinned(one));
-    own.push(["used", "🕘", L("Frequently used", "Hay dùng"), used.slice(0, Number(settings["used-rows"]) * Number(settings.columns))]);
+    own.push(["used", "🕘", L("Recently used", "Gần đây"), used.slice(0, Number(settings["used-rows"]) * Number(settings.columns))]);
   }
   const all = GROUPS.map(([group, icon, english, vietnamese]) => [String(group), icon, L(english, vietnamese), ALL.filter((one) => one.group === group && shown(one))]);
   return [...own.filter(([, , , held]) => held.length), ...all];
@@ -161,7 +162,8 @@ function nameOf(group, title) {
 }
 
 /** Draw everything. `stay` keeps the emoji chosen, and the scroll, where they
- *  are: for a pin, a tone, a setting. */
+ *  are: for a pin, a tone, a setting. Otherwise it starts on the emoji used
+ *  last, pinned or not, so Return sends it again. */
 function draw(stay = false) {
   unname();
   const was = stay ? chosen()?.one : null;
@@ -212,11 +214,24 @@ function draw(stay = false) {
   list.scrollTop = stay ? top : 0;
   const same = was && chosen()?.one !== was && rows.flat().find((cell) => cell.one === was);
   if (same) ({ row, column } = same);
-  choose(Boolean(inView));
+  const last = stay || query.value.trim() ? null : lastUsed();
+  if (last) ({ row, column } = last);
+  // A hidden page's scroll is not kept (`startOver`): `lumi:shown` does it.
+  choose(Boolean(inView) || (last && !root.classList.contains("unseen")));
   mark();
 }
 
 const chosen = () => rows[row]?.[column];
+
+/** The cell of the emoji used last, among the pinned and the used. */
+function lastUsed() {
+  const own = [...list.querySelectorAll("section")].filter((section) => section.group === "pins" || section.group === "used").flatMap((section) => [...section.lastChild.children]);
+  for (const { emoji } of mine.used) {
+    const cell = own.find((each) => each.one.emoji === emoji);
+    if (cell) return cell;
+  }
+  return null;
+}
 
 /** To the cell of `next` nearest under or over the one chosen: rows of emoji
  *  and of kaomoji have cells of different widths. */
@@ -351,9 +366,15 @@ const failed = (err) => say(err instanceof Error ? err.message : String(err));
 
 function insert(one, toned) {
   closePopups();
+  // Now, and not when it is saved: the panel is put away before that, and
+  // drawn then for the next opening.
+  mine = { ...mine, used: useOne(mine.used, one.emoji, Math.floor(Date.now() / 1000)) };
   call("insert", { emoji: one.emoji, text: glyph(one, toned) })
     .then(() => settings.after === "keep" && say(L("Inserted", "Đã chèn"), glyph(one, toned)))
-    .catch(failed);
+    .catch((err) => {
+      failed(err);
+      call("mine").then(take).catch(() => {});
+    });
 }
 
 function copy(one) {
@@ -717,7 +738,10 @@ function startOver() {
 
 addEventListener("lumi:hidden", startOver);
 addEventListener("lumi:shown", () => {
-  root.classList.remove("unseen");
+  if (root.classList.contains("unseen")) {
+    root.classList.remove("unseen");
+    choose();
+  }
   query.focus();
 });
 addEventListener("lumi:keyboard", (event) => (event.detail?.held ? query.focus() : closePopups()));

@@ -15,7 +15,7 @@ Search for `huhu` and (╥﹏╥) is right under 😭. More than a hundred, sort
 
 ## Yours come first
 
-The emoji you use most are at the top, and **⌘P** pins the ones you always want. Set a skin tone once, or right-click an emoji to use another one just this time.
+The emoji you used last is chosen as the panel opens: press **⌥⌘Space** and **Return** to send it again. The others you used lately are beside it, and **⌘P** pins the ones you always want. Set a skin tone once, or right-click an emoji to use another one just this time.
 
 **Tab** and **⇧Tab** go from one category to the next, **⌘→** and **⌘←** to the ends of a row, and **⌘↑** and **⌘↓** to the first and the last emoji.
 

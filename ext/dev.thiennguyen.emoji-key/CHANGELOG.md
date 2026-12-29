@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.10] - 2026-12-30
+
+### Changed
+
+- **The emoji you just used comes first**, and it is chosen as the panel opens: ⌥⌘Space and Return send it again. **Recently used** takes the place of Frequently used, for emoji and kaomoji. What you use most still comes up sooner in search.
+
 ## [0.2.9] - 2026-12-30
 
 ### Added

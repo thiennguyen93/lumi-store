@@ -190,12 +190,12 @@ function draw() {
     section(
       L("Your emoji", "Emoji của bạn"),
       pinned(),
-      toggle("show-used", L("Show frequently used", "Hiện mục hay dùng"), ""),
-      ...(settings["show-used"] === "true" ? [choice("used-rows", L("Rows of frequently used", "Số hàng hay dùng"), "", ["1", "1"], ["2", "2"], ["3", "3"])] : []),
+      toggle("show-used", L("Show recently used", "Hiện mục gần đây"), ""),
+      ...(settings["show-used"] === "true" ? [choice("used-rows", L("Rows of recently used", "Số hàng gần đây"), "", ["1", "1"], ["2", "2"], ["3", "3"])] : []),
       row(
-        L("Clear frequently used", "Xoá mục hay dùng"),
+        L("Clear recently used", "Xoá mục gần đây"),
         uses ? L(`${uses} emoji, kept only on this Mac.`, `${uses} emoji, chỉ lưu trên máy này.`) : L("Nothing yet.", "Chưa có gì."),
-        plain(L("Clear", "Xoá"), !uses, () => put({ ...mine, used: [] }, L("Frequently used cleared", "Đã xoá mục hay dùng"))),
+        plain(L("Clear", "Xoá"), !uses, () => put({ ...mine, used: [] }, L("Recently used cleared", "Đã xoá mục gần đây"))),
       ),
     ),
     make("div", { className: "end" }, plain(L("Reset look and layout", "Đặt lại giao diện và bố cục"), !changed.length, () => {

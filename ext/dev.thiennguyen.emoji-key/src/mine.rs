@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 /// The most emoji kept as used: more than three rows of the widest panel.
-const MOST_USED: usize = 60;
+const MOST_KEPT: usize = 60;
 const MOST_PINNED: usize = 100;
 
 /// A use counts half as much after this long, so an emoji of last winter
@@ -18,14 +18,14 @@ const LONGEST: usize = 64;
 pub struct Mine {
     /// In the order they were pinned.
     pub pins: Vec<String>,
-    /// Most used first.
+    /// The one used last first.
     pub used: Vec<Used>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Used {
     pub emoji: String,
-    /// How much it is used, as of `at`.
+    /// How much it is used, as of `at`: what search goes by.
     pub weight: f64,
     /// Seconds since 1970.
     pub at: u64,
@@ -63,19 +63,15 @@ pub fn checked(emoji: &str) -> Result<&str, String> {
 
 impl Mine {
     pub fn use_one(&mut self, emoji: &str, now: u64) {
-        match self.used.iter_mut().find(|used| used.emoji == emoji) {
-            Some(used) => {
-                used.weight = used.weight_at(now) + 1.0;
-                used.at = now;
-            }
-            None => self.used.push(Used { emoji: emoji.to_string(), weight: 1.0, at: now }),
-        }
-        self.used.sort_by(|a, b| b.weight_at(now).total_cmp(&a.weight_at(now)).then(b.at.cmp(&a.at)));
-        // The one just used stays, whatever the others weigh.
-        if self.used.len() > MOST_USED {
-            let last = self.used.iter().rposition(|used| used.emoji != emoji).expect("more than one");
-            self.used.remove(last);
-        }
+        // Kept by an older version, they were in the order of how much each
+        // is used.
+        self.used.sort_by_key(|used| std::cmp::Reverse(used.at));
+        // A clock set back does not put this one behind the others.
+        let now = self.used.first().map_or(now, |last| now.max(last.at));
+        let before = self.used.iter().position(|used| used.emoji == emoji).map(|at| self.used.remove(at));
+        let weight = before.map_or(0.0, |used| used.weight_at(now)) + 1.0;
+        self.used.insert(0, Used { emoji: emoji.to_string(), weight, at: now });
+        self.used.truncate(MOST_KEPT);
     }
 
     pub fn toggle_pin(&mut self, emoji: &str) {
@@ -91,7 +87,7 @@ impl Mine {
         self.pins.retain(|pin| checked(pin).is_ok());
         self.pins.truncate(MOST_PINNED);
         self.used.retain(|used| checked(&used.emoji).is_ok() && used.weight.is_finite() && used.weight >= 0.0);
-        self.used.truncate(MOST_USED);
+        self.used.truncate(MOST_KEPT);
         self
     }
 }
@@ -107,16 +103,33 @@ mod tests {
     }
 
     #[test]
-    fn the_most_used_comes_first() {
+    fn the_one_just_used_comes_first() {
         let mut mine = Mine::default();
-        for emoji in ["😂", "👍", "😂"] {
-            mine.use_one(emoji, 1000);
+        for (at, emoji) in ["😁", "😇", "😀", "😇"].into_iter().enumerate() {
+            mine.use_one(emoji, at as u64);
         }
-        assert_eq!(order(&mine), ["😂", "👍"]);
+        assert_eq!(order(&mine), ["😇", "😀", "😁"]);
     }
 
     #[test]
-    fn an_old_favourite_makes_way() {
+    fn a_clock_set_back_does_not_put_it_behind() {
+        let mut mine = Mine::default();
+        mine.use_one("😀", 1000);
+        mine.use_one("😇", 10);
+        mine.use_one("🎉", 5);
+        assert_eq!(order(&mine), ["🎉", "😇", "😀"]);
+    }
+
+    #[test]
+    fn a_list_by_how_much_each_is_used_becomes_one_by_when() {
+        let used = |emoji: &str, weight, at| Used { emoji: emoji.to_string(), weight, at };
+        let mut mine = Mine { pins: vec![], used: vec![used("😂", 9.0, 10), used("🔥", 3.0, 30), used("👍", 1.0, 20)] };
+        mine.use_one("🎉", 40);
+        assert_eq!(order(&mine), ["🎉", "🔥", "👍", "😂"]);
+    }
+
+    #[test]
+    fn an_old_favourite_weighs_less() {
         let mut mine = Mine::default();
         for _ in 0..5 {
             mine.use_one("🎄", 0);
@@ -124,20 +137,21 @@ mod tests {
         for _ in 0..2 {
             mine.use_one("🌸", 90 * DAY);
         }
-        assert_eq!(order(&mine), ["🌸", "🎄"]);
+        let weight = |emoji| mine.used.iter().find(|used| used.emoji == emoji).unwrap().weight_at(90 * DAY);
+        assert!(weight("🌸") > weight("🎄"));
     }
 
     #[test]
     fn a_new_one_is_kept_when_the_list_is_full() {
         let mut mine = Mine::default();
-        for at in 0..MOST_USED {
+        for at in 0..MOST_KEPT {
             let emoji = char::from_u32(0x1F400 + at as u32).unwrap().to_string();
             mine.use_one(&emoji, 10);
             mine.use_one(&emoji, 10);
         }
         mine.use_one("✅", 10);
-        assert_eq!(mine.used.len(), MOST_USED);
-        assert!(order(&mine).contains(&"✅"));
+        assert_eq!(mine.used.len(), MOST_KEPT);
+        assert_eq!(order(&mine)[0], "✅");
     }
 
     #[test]
