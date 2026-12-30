@@ -13,7 +13,7 @@ homepage = "https://lumikeys.app/extensions/dev.thiennguyen.emoji-key/"
 # own pages (scripts/preview/promo/dev.thiennguyen.emoji-key.json, its scenes
 # in scripts/preview/shots/).
 screenshots = ["shots/1-chat.png", "shots/5-people.png", "shots/2-languages.png", "shots/3-kaomoji.png", "shots/4-settings.png"]
-video = "https://youtu.be/HpW68K-SPXc"
+video = "https://youtu.be/H1o3X-2WJEk"
 # 1.121.0: the `suggestions` capability and `[suggestions]`, emoji beside the
 # caret as you type. Before it, 1.79.0: `insert_at_caret`, which writes the
 # emoji without going through the clipboard.
