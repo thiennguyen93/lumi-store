@@ -29,7 +29,9 @@ button.link:hover:not(:disabled) { background: none; text-decoration: underline;
 @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
 
 .marks button { min-width: 34px; font: 600 14px/1 ui-monospace, Menlo, monospace; }
-.chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+/* A line of its own whatever is in it, so one app more moves nothing across. */
+.chips { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip .of-app { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 6px; border-radius: 7px; background: var(--raised); box-shadow: 0 0 0 0.5px var(--border); font-size: 12px; }
 .chip img, .chip .letter { flex: none; width: 18px; height: 18px; margin-right: 4px; }
 .chip .letter { display: grid; place-items: center; border-radius: 4px; background: var(--dim); color: Canvas; font-size: 10px; font-weight: 700; }

@@ -185,7 +185,7 @@ function appIcon(app) {
 
 function leftOut() {
   const chips = make("div", { className: "chips" }, ...inline.apps.map((app) =>
-    make("span", { className: "chip", title: app.id }, appIcon(app), app.name || app.id, make("button", { type: "button", ariaLabel: L(`Suggest in ${app.name} again`, `Gợi ý lại trong ${app.name}`), textContent: "✕", onclick: () => change("app", { ...app, out: false }) })),
+    make("span", { className: "chip", title: app.id }, appIcon(app), make("span", { className: "of-app", textContent: app.name || app.id }), make("button", { type: "button", ariaLabel: L(`Suggest in ${app.name} again`, `Gợi ý lại trong ${app.name}`), textContent: "✕", onclick: () => change("app", { ...app, out: false }) })),
   ));
   return row(L("Not in", "Không gợi ý trong"), L("To add an app, open Emoji Key over it and press ⌘K.", "Muốn thêm app, mở Emoji Key ngay trên app đó rồi nhấn ⌘K."), ...(inline.apps.length ? [chips] : []));
 }
