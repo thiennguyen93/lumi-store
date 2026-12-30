@@ -5,7 +5,7 @@
 //
 // Lumi shows no suggestions in a window of its own, so the line to try is this
 // page's: it draws the mini panel itself, and asks the component for the same
-// emoji any app would be answered with (`forgive`).
+// emoji any app would be answered with (`try`).
 
 import { call, mineOf, readSettings, saveSettings, settled } from "./bridge.js";
 import { HUES } from "./look.js";
@@ -221,12 +221,13 @@ function tryIt() {
   }
   async function look() {
     const before = input.value.slice(0, input.selectionStart);
-    start = before.lastIndexOf(inline.trigger);
+    // As Lumi has it: the trigger opens after a space, and a space ends it.
+    start = before.search(/\S*$/);
+    if (before[start] !== inline.trigger) return close();
     const word = before.slice(start + 1);
-    if (start < 0 || /\s/.test(word) || /[\p{L}\p{N}]$/u.test(before.slice(0, start))) return close();
     const mineNow = (asked += 1);
     const used = [...mine.used.map((one) => one.emoji), ...START];
-    const found = word ? await call("forgive", { text: word }).catch(() => looked(word).map((one) => one.emoji)) : used;
+    const found = word ? await call("try", { text: word, trigger: inline.trigger }).catch(() => looked(word).map((one) => one.emoji)) : used;
     if (mineNow !== asked) return;
     rows = [...new Set(found.map(find).filter(Boolean))].slice(0, MOST);
     lit = 0;
@@ -263,7 +264,7 @@ function tryIt() {
   // The field keeps the keyboard when an emoji is clicked.
   mini.addEventListener("pointerdown", (event) => event.preventDefault());
 
-  const words = L(["fire", "haha", "redheart", "shrug"], ["huhu", "chiuj", "chiu5", "matcuoi"]);
+  const words = L(["fire", ")", "redheart", "shrug"], ["huhu", ")", "chiuj", "matcuoi"]);
   const tries = make("div", { className: "tries" }, ...words.map((word) => make("button", {
     type: "button",
     textContent: marked(word),

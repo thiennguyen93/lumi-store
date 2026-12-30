@@ -10,7 +10,7 @@ use std::{env, fs, path::Path};
 #[allow(dead_code)]
 mod letters;
 
-use letters::{fold, squash};
+use letters::{face, fold, squash};
 
 type Emoji = (String, String, String, String, u8, Vec<String>, f32);
 
@@ -30,6 +30,8 @@ fn main() {
     assert!(emoji.len() > 1800, "read only {} emoji", emoji.len());
     let words = fs::read_to_string("ui/words.js").expect("ui/words.js");
     let chat: Vec<(String, String)> = lines(&words);
+    let faces: Vec<(String, String)> = lines(words.split("export const FACES").nth(1).expect("the faces"));
+    assert!(faces.len() > 30, "read only {} lines of faces", faces.len());
     assert!(chat.len() > 100, "read only {} lines of chat words", chat.len());
 
     let mut out = String::from("pub static EMOJI: &[Emoji] = &[\n");
@@ -57,16 +59,20 @@ fn main() {
     // variation selector, longest first so a joined one is not its parts.
     let mut by_length: Vec<(String, usize)> = emoji.iter().enumerate().map(|(at, one)| (bare(&one.0), at)).collect();
     by_length.sort_by_key(|(text, _)| std::cmp::Reverse(text.len()));
-    for (words, shown) in &chat {
+    let each_of = |shown: &str| {
         let shown = bare(shown);
         let (mut rest, mut found) = (shown.as_str(), Vec::new());
         while !rest.is_empty() {
-            let (text, at) = by_length.iter().find(|(text, _)| rest.starts_with(text.as_str())).unwrap_or_else(|| panic!("{words}: {rest}"));
+            let (text, at) = by_length.iter().find(|(text, _)| rest.starts_with(text.as_str())).unwrap_or_else(|| panic!("{shown}: {rest}"));
             found.push(*at);
             rest = &rest[text.len()..];
         }
+        found
+    };
+    for (words, shown) in &chat {
+        let found = each_of(shown);
         for word in words.split(", ").map(str::to_lowercase) {
-            // A typed face is not a word: only those a word may hold.
+            // The faces have a list of their own, below.
             if !word.chars().all(|c| c.is_alphanumeric() || c == '_' || c == ' ') {
                 continue;
             }
@@ -76,6 +82,13 @@ fn main() {
             for (rank, at) in found.iter().enumerate() {
                 line(kept(fold(&word)), kept(word.clone()), *at, &format!("Chat({rank})"));
             }
+        }
+    }
+    out.push_str("];\npub static FACES: &[(&str, &[u16])] = &[\n");
+    for (words, shown) in &faces {
+        let found = each_of(shown);
+        for word in words.split(", ") {
+            writeln!(out, "({:?}, &{found:?}),", face(word)).unwrap();
         }
     }
     out.push_str("];\n");

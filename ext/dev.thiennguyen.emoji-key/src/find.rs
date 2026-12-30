@@ -7,7 +7,7 @@
 //! What each is worth follows ui/search.js, so the panel and this agree on
 //! what comes first.
 
-use crate::letters::{fold, squash};
+use crate::letters::{face, fold, squash};
 use crate::telex::{telex, vni};
 
 pub struct Emoji {
@@ -82,6 +82,56 @@ pub fn find(word: &str, raw: &str, taste: &Taste<'_>, most: usize) -> Found {
         }
     }
     Found { emoji: best(all, taste, most), guess: false }
+}
+
+/// The emoji for what follows `trigger` in an app: a word, or a typed face.
+///
+/// **A face is read two ways.** The trigger only opens, so what follows it may
+/// be a face of its own: `::)`, `:<3`. And the trigger may be the first mark
+/// of one: `:)`, `;p`. A face that is all there comes before one only begun,
+/// and before the words: `:d` is 😃, and `:dog` still a dog.
+pub fn typed(trigger: &str, word: &str, raw: &str, taste: &Taste<'_>, most: usize) -> Found {
+    let (whole, own) = (face(&format!("{trigger}{word}")), face(word));
+    let mut found: Vec<u16> = faces(|listed| listed == whole);
+    found.extend(faces(|listed| listed == own));
+    let begun = |said: &str| faces(|listed| listed.len() > said.len() && listed.starts_with(said));
+    let lettered = word.chars().all(|c| c.is_alphanumeric() || c == '_');
+    // `:fire:` and `:thumbs-up`, as chat apps spell them.
+    let plain = |text: &str| text.strip_suffix(':').unwrap_or(text).replace('-', "");
+    let mut guess = false;
+    let mut words = Vec::new();
+    if lettered {
+        let more = find(word, raw, taste, most);
+        guess = more.guess && found.is_empty();
+        if guess || !more.guess {
+            words = more.emoji;
+        }
+    } else {
+        let mut more = begun(&whole);
+        if found.is_empty() && more.is_empty() {
+            more = begun(&own);
+        }
+        found.extend(more);
+        let said = plain(word);
+        if found.is_empty() && !said.is_empty() && said.chars().all(|c| c.is_alphanumeric() || c == '_') {
+            let more = find(&said, &plain(raw), taste, most);
+            if !more.guess {
+                words = more.emoji;
+            }
+        }
+    }
+    let mut emoji: Vec<&'static Emoji> = Vec::new();
+    for one in found.into_iter().map(|at| &EMOJI[usize::from(at)]).chain(words) {
+        if emoji.len() < most && !emoji.iter().any(|kept| kept.emoji == one.emoji) && !taste.undrawn.contains(&one.emoji) {
+            emoji.push(one);
+        }
+    }
+    Found { emoji, guess }
+}
+
+/// The emoji of every typed face that `is` one looked for, in their order.
+fn faces(is: impl Fn(&str) -> bool) -> Vec<u16> {
+    FACES.iter().filter(|(listed, _)| is(listed)).flat_map(|(_, emoji)| emoji.iter().copied()).collect()
 }
 
 struct Scores {
@@ -334,6 +384,32 @@ mod tests {
         }
         assert!(typed("matcuoi").iter().all(|emoji| named(emoji).is_some_and(|one| one.vi.contains("cười") || one.vi.contains("mặt"))), "{:?}", typed("matcuoi"));
         assert!(!typed("xelawn").is_empty());
+    }
+
+    #[test]
+    fn a_face_is_read_with_the_trigger_and_without_it() {
+        let taste = Taste { chat: true, ..Taste::default() };
+        let after = |trigger: &str, word: &str| super::typed(trigger, word, word, &taste, 6);
+        let first = |trigger: &str, word: &str| after(trigger, word).emoji.first().map_or("-", |one| one.emoji);
+        for (trigger, word, emoji) in [
+            (":", ")", "🙂"), (":", "-)", "🙂"), (":", "))", "😂"), (":", ")))))", "😂"), (":", "(", "😞"), (":", "((", "😭"), (":", "'(", "😭"),
+            (":", "D", "😃"), (":", "-D", "😃"), (":", "P", "😛"), (":", "v", "😆"), (":", "3", "😺"), (":", "*", "😘"), (":", "/", "😕"), (":", "|", "😐"),
+            // The trigger opens, and the face is what follows.
+            (":", ":)", "🙂"), (":", ":-)", "🙂"), (":", ":D", "😃"), (":", ";)", "😉"), (":", "<3", "❤️"), (":", "</3", "💔"), (":", ">_<", "😣"), (":", "^^", "😊"),
+            (":", "T_T", "😭"), (":", "xD", "😂"), (":", "+1", "👍"), (":", ">:(", "😡"),
+            // Whatever it is.
+            (";", ")", "😉"), (";", ":)", "🙂"), (";", "<3", "❤️"), ("!", ":)", "🙂"), ("#", ":((", "😭"), ("\\", "o/", "🙌"), ("\\", ":D", "😃"),
+            // Words as they were, and as chat apps close them.
+            (":", "dog", "🐕"), (":", "fire", "🔥"), (":", "fire:", "🔥"), (":", "red_heart:", "❤️"), (":", "thumbs-up", "👍"), (":", "huhu", "😭"),
+        ] {
+            assert!(is(first(trigger, word), emoji), "{trigger}{word}: {:?}", after(trigger, word).emoji.iter().map(|one| one.emoji).collect::<Vec<_>>());
+            assert!(!after(trigger, word).guess, "{trigger}{word}");
+        }
+        // The end of a sentence is no slip of a word, which Return would take.
+        for word in ["fire.", "fire,", "fire)", "rokcet!", "(a)", "]}"] {
+            assert!(after(":", word).emoji.is_empty(), "{word}: {:?}", first(":", word));
+        }
+        assert!(after(":", "rokcet").guess);
     }
 
     /// However it is typed, and whatever has made it a word yet.

@@ -41,6 +41,32 @@ fn plain(letter: char) -> char {
     }
 }
 
+/// A typed face as it is meant: lower case, a letter or `_` held down once, any
+/// other mark twice (`:))))`), and without its nose (`:-)`). `squash` in
+/// ui/search.js.
+pub fn face(text: &str) -> String {
+    let letters: Vec<char> = text.to_lowercase().chars().collect();
+    if letters.len() > 1 && letters[0].is_alphabetic() && letters.iter().all(|c| *c == letters[0]) {
+        return letters[..2].iter().collect();
+    }
+    let mut kept: Vec<char> = Vec::new();
+    for letter in letters {
+        let most = if letter.is_alphabetic() || letter == '_' { 1 } else if letter.is_numeric() { usize::MAX } else { 2 };
+        if kept.iter().rev().take_while(|before| **before == letter).count() < most {
+            kept.push(letter);
+        }
+    }
+    let mut nose = usize::from(kept.first() == Some(&'>'));
+    if matches!(kept.get(nose), Some(':' | ';' | '=')) {
+        nose += 1;
+        nose += usize::from(kept.get(nose) == Some(&'\''));
+        if kept.get(nose) == Some(&'-') && kept.get(nose + 1) != Some(&'-') {
+            kept.remove(nose);
+        }
+    }
+    kept.into_iter().collect()
+}
+
 /// A chat word as it is meant: letters held down once (`okeee`), one letter
 /// said again twice (`kkkk`), a syllable said again twice (`hihihi`).
 /// `squash` in ui/search.js.

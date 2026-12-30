@@ -184,6 +184,7 @@ fn answer(request: &Value) -> Result<Value, String> {
         "inline-change" => inline::change(request),
         "in-front" => inline::in_front(),
         "undrawn" => inline::keep_undrawn(&request["emoji"]).map(|()| Value::Null),
+        "try" => Ok(inline::tried(text("text"), text("trigger"))),
         "forgive" => inline::forgive(text("text")),
         // The Welcome window.
         "welcome" => welcome::why(),

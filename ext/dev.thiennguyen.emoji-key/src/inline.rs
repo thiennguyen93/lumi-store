@@ -97,7 +97,7 @@ pub fn answer(asked: &suggestions::Asked) -> Result<(), String> {
             used: mine.shares(crate::now()),
             undrawn: undrawn.iter().map(String::as_str).collect(),
         };
-        find::find(&asked.word, &asked.raw, &taste, most)
+        find::typed(&asked.trigger, &asked.word, &asked.raw, &taste, most)
     };
     let vietnamese = settings.of("language") == "vi";
     let rows: Vec<Row> = found
@@ -131,6 +131,13 @@ pub fn forgive(text: &str) -> Result<Value, String> {
     let word: String = text.chars().filter(|c| c.is_alphanumeric()).take(48).collect();
     let taste = Taste { chat: crate::setting("chat-words") != "false", ..Taste::default() };
     Ok(json!(find::find(&word, &word, &taste, 24).emoji.iter().map(|one| one.emoji).collect::<Vec<_>>()))
+}
+
+/// What `text` after the trigger finds, for the welcome's line to try.
+pub fn tried(text: &str, trigger: &str) -> Value {
+    let word: String = text.chars().filter(|c| !c.is_whitespace()).take(48).collect();
+    let taste = Taste { chat: true, ..Taste::default() };
+    json!(find::typed(trigger, &word, &word, &taste, 6).emoji.iter().map(|one| one.emoji).collect::<Vec<_>>())
 }
 
 /// How it stands, for the Settings tab and the panel's menu.

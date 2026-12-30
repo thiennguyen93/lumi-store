@@ -27,8 +27,10 @@ capabilities = ["accessibility", "input", "clipboard", "preload", "suggestions"]
 events = ["suggest", "suggestion-chosen"]
 
 # Emoji side by side, the chosen one's name underneath. Not the brackets: in
-# some Telex layouts they type ơ and ư.
+# some Telex layouts they type ơ and ư. A word may hold any mark, for the faces
+# people type: `:)`, `:-D`, `:<3`.
 [suggestions]
+marks = "any"
 triggers = [":", ";", "\\", "!", "#"]
 layout = "row"
 

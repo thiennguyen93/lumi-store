@@ -5,6 +5,7 @@ Find any emoji by typing what you mean, and put it where you are typing.
 Type **:** and a word in any app: `:fire`, `:huhu`, `:cat`. Emoji come up beside your cursor. **Tab** or the arrow keys choose, **Return** puts one in, and you keep typing. **:** alone brings back the ones you used last.
 
 - **However you type Vietnamese.** `:chiuj`, `:chiu5` and `:chịu` find the same emoji, with Lumi's Vietnamese typing, another input method or none.
+- **Typed faces.** `:)`, `:D` and `:((` bring up the face they mean, and so do `:<3` and `::)`.
 - **Words run together.** `:redheart`, `:matcuoi`, and `:rokcet` still finds 🚀.
 - **Out of the way.** `10:30` and `https://` bring up nothing. Slack and Discord open a list of their own at a colon too; to see only one, leave those apps out or choose another character such as **;** in Settings.
 - **With your snippets.** Where a snippet matches too, it comes first. Settings can put emoji first.
