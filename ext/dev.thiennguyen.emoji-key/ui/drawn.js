@@ -14,14 +14,21 @@ const most = pen.measureText("😀").width * 1.4;
 /** Whether `emoji` comes out as one picture and not as its parts. */
 const isOne = (emoji) => pen.measureText(emoji).width <= most;
 
-/** Whether `emoji` is drawn at all: one picture, and not a box. */
+/** `emoji` drawn in `ink`, which only what is not an emoji takes. */
+function pixels(emoji, ink) {
+  pen.clearRect(0, 0, 24, 24);
+  pen.fillStyle = ink;
+  pen.fillText(emoji, 0, 2);
+  return pen.getImageData(0, 0, 24, 24).data;
+}
+
+/** Whether `emoji` is drawn at all: one picture, and not a box. A box comes out
+ *  in the ink it is drawn with, an emoji in colors of its own, which may be all
+ *  gray (🩶). */
 export function drawable(emoji) {
   if (!isOne(emoji)) return false;
-  pen.clearRect(0, 0, 24, 24);
-  pen.fillText(emoji, 0, 2);
-  const { data } = pen.getImageData(0, 0, 24, 24);
-  for (let at = 0; at < data.length; at += 4) if (data[at + 3] && (data[at] !== data[at + 1] || data[at + 1] !== data[at + 2])) return true;
-  return false;
+  const [red, blue] = [pixels(emoji, "#f00"), pixels(emoji, "#00f")];
+  return red.some((value) => value) && red.every((value, at) => value === blue[at]);
 }
 
 /** The first tone of each emoji whose tones cannot be drawn. From here on

@@ -5,6 +5,7 @@
 ### Fixed
 
 - Choosing a skin tone no longer pushes the People emoji out of the panel. Six of them, such as 👯 and 🤼, have skin tones too new for some versions of macOS; there they keep their usual color, in the panel and beside your cursor.
+- 🩶 and 🟰 are in the panel and in search again.
 
 ## [0.3.0] - 2026-12-30
 
