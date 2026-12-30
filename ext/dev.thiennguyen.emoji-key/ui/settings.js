@@ -308,7 +308,7 @@ function preview() {
     const sign = make("span", { className: "sign" });
     sign.innerHTML = MARK;
     // The mark alone where the name would be left too little: as Lumi has it.
-    if (Number.parseInt(panel.style.width, 10) - 62 - SIGN.length * 6 >= (list ? 0 : 90)) sign.append(SIGN);
+    if (Number.parseInt(panel.style.width, 10) - 62 - SIGN.length * 6 >= (list ? 0 : 90)) sign.append(make("b", { textContent: SIGN }));
     if (list) sign.classList.add("alone");
     panel.append(make("div", { className: "foot" }, sign, swung(list ? "" : name(rows[lit]), !list), make("span", { className: "key", textContent: "⏎" })));
   }

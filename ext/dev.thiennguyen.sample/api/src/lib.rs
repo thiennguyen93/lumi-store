@@ -3419,6 +3419,8 @@ pub mod suggestions {
     /// Whose panel it is, in the line underneath: a text and an icon of your
     /// own, or Lumi's for what is `None`.
     pub use wit::Sign;
+    /// How a [`Sign`]'s text is drawn.
+    pub use wit::{Ink, TextStyle, Weight};
 
     /// One row under the other, or side by side.
     pub use wit::Layout;

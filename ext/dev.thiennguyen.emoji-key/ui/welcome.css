@@ -58,6 +58,7 @@ p.bad { color: var(--warn); }
 .mini .one.lit { background: var(--hue); }
 .mini .foot { display: flex; align-items: center; gap: 8px; margin-top: 3px; padding: 5px 8px 2px; border-top: 0.5px solid var(--border); color: var(--dim); font-size: 11px; }
 .mini .sign { flex: none; display: inline-flex; align-items: center; gap: 4px; padding-right: 8px; border-right: 0.5px solid var(--border); }
+.mini .sign b { font-weight: 700; }
 .mini .sign svg { width: 11px; height: 11px; }
 .mini .called { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini .key { flex: none; color: CanvasText; font-weight: 600; }

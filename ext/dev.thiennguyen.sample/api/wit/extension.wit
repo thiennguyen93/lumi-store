@@ -3617,6 +3617,20 @@ interface suggestions {
     /// One row under the other, or side by side.
     enum layout { %list, row }
 
+    /// How heavy a text is drawn.
+    enum weight { regular, medium, semibold, bold }
+
+    /// How bright: `quiet` as the rest of its line, or `full`, as a row's text.
+    /// Lumi picks the colour of either, so that both read on light and dark.
+    enum ink { quiet, full }
+
+    /// How a text is drawn, in Lumi's own typeface and at its line's size.
+    record text-style {
+        weight: weight,
+        italic: bool,
+        ink: ink,
+    }
+
     /// Whose panel it is, at the start of the line underneath. Lumi's mark and
     /// name stand there for whatever is `none`.
     record sign {
@@ -3628,6 +3642,10 @@ interface suggestions {
         icon: option<string>,
         /// The icon in its own colours, rather than in the line's ink.
         coloured: bool,
+        /// How the text is drawn, Lumi's name too where `text` is `none`.
+        /// Regular, upright and quiet when it is `none`. The icon stays as it
+        /// is.
+        style: option<text-style>,
     }
 
     /// How the panel is drawn, for an extension that lets the person choose.

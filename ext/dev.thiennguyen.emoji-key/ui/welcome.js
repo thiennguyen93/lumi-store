@@ -128,7 +128,7 @@ function fill(held, rows, lit, along, pick) {
   held.hidden = !rows.length;
   if (!rows.length) return;
   const sign = drawn("sign", MARK);
-  sign.append("Lumi");
+  sign.append(make("b", { textContent: "Lumi" }));
   held.style.left = `${Math.max(8, Math.min(along + 18, 400 - 246 - 8))}px`;
   held.style.setProperty("--hue", HUES[settings.highlight] ?? HUES.blue);
   held.replaceChildren(
