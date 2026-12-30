@@ -148,19 +148,23 @@ function pageFrom(step) {
   return next === row && rows[row + step] ? row + step : next;
 }
 
-/** A button for the skin tone, as it is now: over the list, and beside
- *  People's name in it. */
+/** Whether a group has the skin tone beside its name: People, and what is
+ *  pinned or used once there is a hand among it. */
+const takesTone = (group, held) => ["pins", "used", "1"].includes(group) && held.some((one) => one.tones.length);
+
+/** A button for the skin tone, as it is now: over the list, and beside the
+ *  names in it of the groups that take one. */
 function dressTone(made) {
   made.replaceChildren(make("span", { className: "hand", textContent: glyph(find("✋")) }), L("Skin tone", "Màu da"), make("span", { className: "chevron", textContent: "⌄" }));
   made.title = made.ariaLabel = L("Default skin tone", "Màu da mặc định");
   return made;
 }
 
-/** A group's name in the list, with the skin tone beside People's, whose
- *  emoji have one. */
-function nameOf(group, title) {
+/** A group's name in the list, with the skin tone beside it where it `takes`
+ *  one. */
+function nameOf(title, takes) {
   const named = make("h2", { textContent: title });
-  if (group !== "1") return named;
+  if (!takes) return named;
   return make("div", { className: "named" }, named, dressTone(button({ className: "tone", "aria-haspopup": "true", ariaExpanded: "false" })));
 }
 
@@ -179,6 +183,7 @@ function draw(stay = false) {
   list.replaceChildren(
     ...all.map(([id, , title, held], nth) => {
       const face = Boolean(held[0].kaomoji);
+      const takes = takesTone(id, held);
       const columns = face ? wide() : Number(settings.columns);
       const grid = make("div", { className: face ? "grid faces" : "grid" });
       if (face) grid.style.setProperty("--columns", columns);
@@ -191,8 +196,8 @@ function draw(stay = false) {
         grid.append(cell);
       });
       // The first one's name is over the list already (`mark`).
-      const section = make("section", {}, ...(nth ? [nameOf(id, title)] : []), grid);
-      return Object.assign(section, { group: id, called: title });
+      const section = make("section", {}, ...(nth ? [nameOf(title, takes)] : []), grid);
+      return Object.assign(section, { group: id, called: title, takes });
     }),
   );
   if (!all.length) list.append(make("div", { className: "none" }, make("b", { textContent: L("No emoji found", "Không tìm thấy emoji") }), L("Try another word, in English or Vietnamese.", "Thử từ khác, tiếng Việt hoặc tiếng Anh.")));
@@ -288,7 +293,7 @@ const still = matchMedia("(prefers-reduced-motion: reduce)");
 
 /** Name the group in view over the list, and mark it in the bar: `id`, or the
  *  last whose emoji have reached the top, its own name scrolled out by then.
- *  The skin tone is beside People's here too (`nameOf`). */
+ *  The skin tone is beside it here too (`nameOf`). */
 function mark(id) {
   const all = [...list.querySelectorAll("section")];
   const reached = all.findLast((section) => section.lastChild.offsetTop <= list.scrollTop + SOFT * 3);
@@ -299,7 +304,7 @@ function mark(id) {
     group.textContent = called;
     if (!still.matches && !root.classList.contains("unseen")) group.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" });
   }
-  const toned = shown?.group === "1";
+  const toned = Boolean(shown?.takes);
   tone.classList.toggle("away", !toned);
   tone.inert = !toned;
   if (query.value.trim()) id = "";
@@ -430,7 +435,7 @@ root.addEventListener("click", (event) => {
   tones.replaceChildren(...toneButtons(find("✋"), setTone, Number(settings.tone)));
   tones.hidden = false;
   from.ariaExpanded = "true";
-  // Under the button, or over it when People has only just come into view.
+  // Under the button, or over it when its group has only just come into view.
   const at = from.getBoundingClientRect();
   const below = at.bottom + 4;
   tones.style.top = `${below + tones.offsetHeight <= innerHeight - 8 ? below : at.top - tones.offsetHeight - 4}px`;

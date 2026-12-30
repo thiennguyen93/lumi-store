@@ -2,6 +2,10 @@
 
 ## [0.3.1] - 2026-12-30
 
+### Added
+
+- **Skin tone** is beside **Pinned** and **Recently used** too, when there is an emoji there that has one.
+
 ### Fixed
 
 - Choosing a skin tone no longer pushes the People emoji out of the panel. Six of them, such as 👯 and 🤼, have skin tones too new for some versions of macOS; there they keep their usual color, in the panel and beside your cursor.

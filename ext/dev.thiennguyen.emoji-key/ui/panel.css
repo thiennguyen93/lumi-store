@@ -87,7 +87,7 @@ button:hover:not(:disabled) { background: none; }
 .tone .hand { font-size: 14px; }
 .tone .chevron { margin-top: -5px; }
 
-/* It comes and goes with People at the top of the list: softly, since the
+/* It comes and goes with the groups that take one, at the top of the list: softly, since the
    person is scrolling and did not ask for it. */
 #tone { transition: opacity 0.18s ease-out, transform 0.18s ease-out; }
 #tone.away { opacity: 0; transform: translateY(4px); pointer-events: none; }
