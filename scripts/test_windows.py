@@ -286,11 +286,15 @@ class TextInput(unittest.TestCase):
             ).format(fields="")
             return tomllib.loads(text + (f"\n[suggestions]\n{table}\n" if table else ""))
 
-        for fine in (said(), said(capabilities='"suggestions", "network"'), said(table='triggers = ["@", "#"]\nlayout = "row"')):
+        for fine in (said(), said(capabilities='"suggestions", "network"'), said(table='triggers = ["@", "#"]\nlayout = "row"'),
+                     said(table='triggers = ["@"]\nmarks = "any"'), said(table='triggers = ["@"]\nmarks = [")", "-"]')):
             publish.check_manifest("dev.you.thing", fine)
         for wrong, why in (
             (said(capabilities="", events=""), "needs the suggestions capability"),
             (said(table=""), "add [suggestions] with triggers"),
+            (said(table='triggers = ["@"]\nmarks = "some"'), 'marks is "any", or a list'),
+            (said(table='triggers = ["@"]\nmarks = ["a"]'), "must be one mark or symbol"),
+            (said(table='triggers = ["@"]\nmarks = [")", ")"]'), "twice"),
             (said(table="triggers = []"), "1 to 12 characters"),
             (said(table='triggers = ["a"]'), "one mark or symbol"),
             (said(table='triggers = [" "]'), "one mark or symbol"),

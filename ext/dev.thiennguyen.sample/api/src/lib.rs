@@ -3443,6 +3443,9 @@ pub mod suggestions {
     /// A word that wants rows.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Asked {
+        /// Your character that is in force, which the person may have changed.
+        /// For what is written with it, such as a face: `:` and then `)`.
+        pub trigger: String,
         /// The text after your character, as it stands in the app. Empty for
         /// the character alone.
         pub word: String,
@@ -3460,7 +3463,7 @@ pub mod suggestions {
         }
         let value: serde_json::Value = serde_json::from_str(payload).ok()?;
         let text = |key: &str| value.get(key).and_then(|v| v.as_str()).map(str::to_string);
-        Some(Asked { word: text("word")?, raw: text("raw").unwrap_or_default(), app: text("app") })
+        Some(Asked { trigger: text("trigger").unwrap_or_default(), word: text("word")?, raw: text("raw").unwrap_or_default(), app: text("app") })
     }
 
     /// The id of the row taken, when [`Guest::on_event`](crate::Guest::on_event)
@@ -3536,7 +3539,8 @@ pub mod suggestions {
     mod tests {
         #[test]
         fn reads_a_word_and_a_taken_row() {
-            let asked = super::asked("suggest", r#"{"v":1,"word":"tết","raw":"tets","app":"com.test.chat"}"#).expect("a word");
+            let asked = super::asked("suggest", r#"{"v":1,"trigger":":","word":"tết","raw":"tets","app":"com.test.chat"}"#).expect("a word");
+            assert_eq!(asked.trigger, ":");
             assert_eq!((asked.word.as_str(), asked.raw.as_str(), asked.app.as_deref()), ("tết", "tets", Some("com.test.chat")));
             assert_eq!(super::asked("suggest", r#"{"v":1,"word":"","raw":"","app":null}"#).expect("alone").app, None);
             assert!(super::asked("timer", r#"{"v":1,"word":"a"}"#).is_none());

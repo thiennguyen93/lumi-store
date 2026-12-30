@@ -1900,6 +1900,12 @@ def check_switches(entry_id: str, manifest: dict):
         )
 
 
+def is_mark(text) -> bool:
+    """One mark or symbol, as Lumi's `suggestions::word::is_trigger` has it."""
+    one = isinstance(text, str) and len(text) == 1
+    return one and not text.isalnum() and text != "_" and unicodedata.category(text)[0] not in "MCZ"
+
+
 def check_suggestions(entry_id: str, manifest: dict):
     """`[suggestions]`, held to Lumi's `manifest::suggestions_of`: the table and
     the capability need each other and the `suggest` event, and each trigger is
@@ -1916,11 +1922,19 @@ def check_suggestions(entry_id: str, manifest: dict):
     if not isinstance(triggers, list) or not 1 <= len(triggers) <= 12:
         fail(entry_id, "[suggestions] triggers lists 1 to 12 characters a word may follow, the first by default")
     for at, trigger in enumerate(triggers):
-        one = isinstance(trigger, str) and len(trigger) == 1
-        if not one or trigger.isalnum() or trigger == "_" or unicodedata.category(trigger)[0] in "MCZ":
+        if not is_mark(trigger):
             fail(entry_id, f"[suggestions] trigger {trigger!r} must be one mark or symbol: letters, digits, \"_\" and spaces are the word")
         if trigger in triggers[:at]:
             fail(entry_id, f"[suggestions] lists the trigger {trigger!r} twice")
+    marks = raw.get("marks", [])
+    if marks != "any":
+        if not isinstance(marks, list) or len(marks) > 32:
+            fail(entry_id, '[suggestions] marks is "any", or a list of at most 32 marks a word may hold')
+        for at, mark in enumerate(marks):
+            if not is_mark(mark):
+                fail(entry_id, f"[suggestions] mark {mark!r} must be one mark or symbol: a word holds letters, digits and \"_\" already")
+            if mark in marks[:at]:
+                fail(entry_id, f"[suggestions] lists the mark {mark!r} twice")
     if raw.get("layout", "list") not in ("list", "row"):
         fail(entry_id, f"[suggestions] layout {raw['layout']!r} is not one Lumi draws; use \"list\" or \"row\"")
     if "suggest" not in ext.get("events", []):

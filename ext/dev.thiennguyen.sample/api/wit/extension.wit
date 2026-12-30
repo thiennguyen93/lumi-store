@@ -3578,14 +3578,16 @@ interface text-input {
 ///
 /// Lumi watches for the character, asks you, draws the rows, and types the
 /// chosen one in place of what was typed. You are asked with
-/// `on-event("suggest", …)` as `{"v":1, "word", "raw", "app"}`: `word` is the
+/// `on-event("suggest", …)` as `{"v":1, "trigger", "word", "raw", "app"}`:
+/// `trigger` is the character of yours in force, `word` is the
 /// text after your character as it stands in the app, empty for the character
 /// alone; `raw` is the keys that made it, which differ when an input method is
 /// on; `app` is the bundle id of the app in front, or `null`. Answer with
 /// `answer`. Not answering is no rows.
 ///
 /// A word opens at the start of a line or after a space, and holds letters,
-/// digits and `_` of any script; anything else ends it.
+/// digits and `_` of any script, and the `marks` your manifest lists; anything
+/// else ends it.
 ///
 /// **The run is sealed.** `answer`, `settings.read` and `storage.get` are the
 /// only calls that work from it. It has about 25 milliseconds; a run that is
