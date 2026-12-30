@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0] - 2026-12-30
+
+### Added
+
+- **Emoji as you type.** Type `:fire` or `:huhu` in any app and emoji come up beside your cursor: Tab or the arrow keys choose, Return puts one in. `:` alone brings back the ones you used last. Works with Telex and VNI, and alongside your snippets. Turn it off, change the character or leave out an app under **As you type** in Settings.
+- **Search forgives more.** Words run together (`redheart`, `matcuoi`), a word left out (`traitimdo`) and slips of the keys (`rokcet`) find what you meant, here and in the panel.
+
+### Changed
+
+- Needs Lumi 1.121.0.
+
 ## [0.2.12] - 2026-12-30
 
 ### Changed

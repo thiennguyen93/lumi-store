@@ -74,6 +74,13 @@ impl Mine {
         self.used.truncate(MOST_KEPT);
     }
 
+    /// How much each is used now, against the one used most: 0 to 1.
+    pub fn shares(&self, now: u64) -> Vec<(&str, f64)> {
+        let weights: Vec<(&str, f64)> = self.used.iter().map(|used| (used.emoji.as_str(), used.weight_at(now))).collect();
+        let most = weights.iter().map(|(_, weight)| *weight).fold(0.0, f64::max);
+        weights.into_iter().map(|(emoji, weight)| (emoji, if most > 0.0 { weight / most } else { 0.0 })).collect()
+    }
+
     pub fn toggle_pin(&mut self, emoji: &str) {
         let before = self.pins.len();
         self.pins.retain(|pin| pin != emoji);
@@ -139,6 +146,17 @@ mod tests {
         }
         let weight = |emoji| mine.used.iter().find(|used| used.emoji == emoji).unwrap().weight_at(90 * DAY);
         assert!(weight("🌸") > weight("🎄"));
+    }
+
+    #[test]
+    fn how_much_each_is_used_is_against_the_most() {
+        let mut mine = Mine::default();
+        for _ in 0..4 {
+            mine.use_one("😂", 10);
+        }
+        mine.use_one("🔥", 10);
+        assert_eq!(mine.shares(10), [("🔥", 0.25), ("😂", 1.0)]);
+        assert!(Mine::default().shares(10).is_empty());
     }
 
     #[test]

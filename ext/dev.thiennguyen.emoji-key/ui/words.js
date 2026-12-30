@@ -50,7 +50,7 @@ export const WORDS = [
   ["hôn, moa, moah, chụt", "😘💋😚"],
   ["ôm, ôm cái", "🤗🫂"],
   ["thả tim, bắn tim", "🫰🫶❤️"],
-  ["tim, heart, love", "❤️🫶💖💜"],
+  ["tim, trái tim, heart, love", "❤️🫶💖💜"],
   ["crush, cảm nắng", "😍🥰💘"],
   ["thất tình, chia tay, đau lòng", "💔😭😢"],
   ["ế, độc thân, cô đơn", "🥲🧍🐶"],

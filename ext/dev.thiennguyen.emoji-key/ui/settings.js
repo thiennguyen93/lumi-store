@@ -12,6 +12,8 @@ const toast = document.getElementById("toast");
 
 let settings = settled({});
 let mine = mineOf(null);
+// Emoji as you type: Lumi keeps these (src/inline.rs).
+let inline = null;
 let toasting = 0;
 
 const L = (english, vietnamese) => (settings.language === "vi" ? vietnamese : english);
@@ -69,6 +71,22 @@ function say(words, undo) {
   toast.replaceChildren(words);
   if (undo) toast.append(make("button", { type: "button", className: "link", textContent: L("Undo", "Hoàn tác"), onclick: undo }));
   toasting = setTimeout(() => (toast.hidden = true), 5000);
+}
+
+async function change(what, more = {}, said = "") {
+  const before = inline;
+  // Drawn as pressed at once, for the two switches; the rest wait to hear.
+  if (what === "on" || what === "first") inline = { ...inline, [what]: more.on };
+  draw();
+  try {
+    inline = await call("inline-change", { what, ...more });
+    draw();
+    if (said) say(said);
+  } catch (err) {
+    inline = before;
+    draw();
+    say(err instanceof Error ? err.message : String(err));
+  }
 }
 
 // --- Rows -------------------------------------------------------------------
@@ -129,6 +147,62 @@ function hues() {
 
 const plain = (textContent, disabled, onclick) => make("button", { type: "button", textContent, disabled, onclick });
 
+// --- Emoji as you type ------------------------------------------------------
+
+function flip(what, title, more) {
+  const each = make("button", { type: "button", className: "switch", role: "switch", ariaChecked: String(inline[what]), ariaLabel: title, onclick: () => change(what, { on: !inline[what] }) });
+  each.dataset.focus = `inline:${what}`;
+  return row(title, more, each);
+}
+
+function trigger() {
+  const title = L("Starts with", "Ký tự mở");
+  const group = make("div", { className: "choices marks", role: "radiogroup", "aria-label": title });
+  for (const mark of inline.triggers) {
+    const on = mark === inline.trigger;
+    const each = make("button", { type: "button", role: "radio", ariaChecked: String(on), tabIndex: on ? 0 : -1, textContent: mark, onclick: () => change("trigger", { trigger: mark }) });
+    each.dataset.focus = `trigger:${mark}`;
+    group.append(each);
+  }
+  group.addEventListener("keydown", (event) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const { triggers } = inline;
+    const next = triggers[(triggers.indexOf(inline.trigger) + step + triggers.length) % triggers.length];
+    change("trigger", { trigger: next }).then(() => page.querySelector(`[data-focus="trigger:${CSS.escape(next)}"]`)?.focus());
+  });
+  return row(title, "", group);
+}
+
+function leftOut() {
+  const chips = make("div", { className: "chips" }, ...inline.apps.map((app) =>
+    make("span", { className: "chip" }, app.name || app.id, make("button", { type: "button", ariaLabel: L(`Suggest in ${app.name} again`, `Gợi ý lại trong ${app.name}`), textContent: "✕", onclick: () => change("app", { ...app, out: false }) })),
+  ));
+  return row(L("Not in", "Không gợi ý trong"), L("To add an app, open Emoji Key over it and press ⌘K.", "Muốn thêm app, mở Emoji Key ngay trên app đó rồi nhấn ⌘K."), ...(inline.apps.length ? [chips] : []));
+}
+
+function asYouType() {
+  if (!inline) return [];
+  const mark = inline.trigger;
+  const rows = [flip("on", L("Emoji as you type", "Gợi ý emoji khi gõ"), L(`Type ${mark}fire in any app and choose with Return.`, `Gõ ${mark}huhu trong bất kỳ app nào, Return để chọn.`))];
+  if (inline.on) {
+    rows.push(trigger());
+    if (inline.heldBy)
+      rows.push(row(L(`${inline.heldBy} already uses ${mark}`, `${inline.heldBy} đang dùng ${mark}`), L("Pick another, or use it here instead.", "Chọn ký tự khác, hoặc lấy về đây."), plain(L("Use It Here", "Lấy về"), false, () => change("trigger", { trigger: mark, takeOver: true }))));
+    rows.push(
+      flip("first", L("Before Snippets", "Ưu tiên hơn Snippets"), L("When a snippet matches too, show emoji first.", "Khi snippet cũng khớp, hiện emoji trước.")),
+      leftOut(),
+      row(
+        L("Chrome, Edge and other Chromium browsers", "Chrome, Edge và trình duyệt Chromium"),
+        inline.browsers ? L("Lumi can see the text field in a page.", "Lumi thấy được ô đang gõ trong trang web.") : L("Lets Lumi see the text field in a page. Heavy pages may slow down, until the browser quits.", "Để Lumi thấy ô đang gõ trong trang web. Trang nặng có thể chậm hơn, tới khi thoát trình duyệt."),
+        plain(inline.browsers ? L("On", "Đã bật") : L("Turn On", "Bật"), inline.browsers, () => change("browsers")),
+      ),
+    );
+  }
+  return [section(L("As you type", "Khi đang gõ"), ...rows)];
+}
+
 // --- The page ---------------------------------------------------------------
 
 function draw() {
@@ -142,6 +216,7 @@ function draw() {
 
   page.replaceChildren(
     section(L("Shortcut", "Phím tắt"), row(L("Open Emoji Key", "Mở Emoji Key"), status, keys)),
+    ...asYouType(),
     section(
       L("Look", "Giao diện"),
       choice("language", L("Language", "Ngôn ngữ"), L("Search always takes both.", "Ô tìm luôn nhận cả hai."), ["en", "English"], ["vi", "Tiếng Việt"]),
@@ -193,7 +268,7 @@ function draw() {
   );
   document.documentElement.scrollTop = top;
   if (listening) keys.focus();
-  else if (focus) page.querySelector(`[data-focus="${focus}"]`)?.focus();
+  else if (focus) page.querySelector(`[data-focus="${CSS.escape(focus)}"]`)?.focus();
 }
 
 addEventListener("lumi:settings", (event) => {
@@ -209,6 +284,13 @@ addEventListener("lumi:message", (event) => {
   draw();
 });
 
-[settings, mine] = await Promise.all([readSettings().catch(() => settings), call("mine").then(mineOf).catch(() => mine)]);
+[settings, mine, inline] = await Promise.all([readSettings().catch(() => settings), call("mine").then(mineOf).catch(() => mine), call("inline").catch(() => null)]);
 draw();
 shortcut.read();
+// Changed from the panel's menu, by another extension, or in General: read
+// again when somebody comes back to look.
+addEventListener("focus", () => call("inline").then((now) => {
+  if (JSON.stringify(now) === JSON.stringify(inline)) return;
+  inline = now;
+  draw();
+}).catch(() => {}));

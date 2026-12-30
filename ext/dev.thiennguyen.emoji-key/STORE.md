@@ -1,6 +1,17 @@
 Find any emoji by typing what you mean, and put it where you are typing.
 
-## Type it the way you say it
+## Without leaving the line
+
+Type **:** and a word in any app: `:fire`, `:huhu`, `:cat`. Emoji come up beside your cursor. **Tab** or the arrow keys choose, **Return** puts one in, and you keep typing. **:** alone brings back the ones you used last.
+
+- **However you type Vietnamese.** `:chiuj`, `:chiu5` and `:chịu` find the same emoji, with Lumi's Vietnamese typing, another input method or none.
+- **Words run together.** `:redheart`, `:matcuoi`, and `:rokcet` still finds 🚀.
+- **Out of the way.** `10:30` and `https://` bring up nothing. Slack and Discord have a list of their own, so it stays out of them; choose the apps, or another character such as **;**, in Settings.
+- **With your snippets.** Where a snippet matches too, it comes first. Settings can put emoji first.
+
+In Chrome, Edge and other Chromium browsers, turn it on once in Settings.
+
+## Or open the panel
 
 Press **⌥⌘Space**, type, press **Return**. The emoji goes in at your cursor, or over the text you selected.
 
@@ -25,7 +36,7 @@ Drag the panel anywhere and it opens there next time. In Settings you can change
 
 ## Private
 
-Emoji Key works offline and has no network access. What you pin and use stays on your Mac.
+Emoji Key works offline and has no network access. As you type, it is told the word after **:** and nothing else, and it cannot keep that word. What you pin and use stays on your Mac.
 
 ## The shortcut
 

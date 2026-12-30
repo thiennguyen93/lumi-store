@@ -4,24 +4,33 @@
 [extension]
 id = "dev.thiennguyen.emoji-key"
 name = "Emoji Key"
-version = "0.2.12"
+version = "0.3.0"
 description = "Find any emoji by typing what you mean, in English or Vietnamese, and put it where you are typing."
 author = "Thien Nguyen"
-summary = "Press ⌥⌘Space, type what you mean and press Return: the emoji goes in where you are typing. Search takes English and Vietnamese at once, with or without accents, and the words people chat with: hihi finds 😁, huhu finds 😭. Works offline; what you search and use stays on this Mac."
+summary = "Type :fire in any app, or press ⌥⌘Space, and pick: the emoji goes in where you are typing. Search takes English and Vietnamese at once, with or without accents, and the words people chat with: hihi finds 😁, huhu finds 😭. Works offline; what you search and use stays on this Mac."
 homepage = "https://lumikeys.app/extensions/dev.thiennguyen.emoji-key/"
 # The store's pictures, 1280 × 800: promo pages drawn round the extension's
 # own pages (scripts/preview/promo/dev.thiennguyen.emoji-key.json, its scenes
 # in scripts/preview/shots/).
 screenshots = ["shots/1-chat.png", "shots/5-people.png", "shots/2-languages.png", "shots/3-kaomoji.png", "shots/4-settings.png"]
 video = "https://youtu.be/HpW68K-SPXc"
-# 1.79.0: `insert_at_caret`, which writes the emoji without going through the
-# clipboard. Everything else here is older.
-min-lumi-version = "1.79.0"
+# 1.121.0: the `suggestions` capability and `[suggestions]`, emoji beside the
+# caret as you type. Before it, 1.79.0: `insert_at_caret`, which writes the
+# emoji without going through the clipboard.
+min-lumi-version = "1.121.0"
 # `accessibility` and `input` write the emoji at the caret, or over what is
 # selected. `clipboard` is for Copy, and for apps that say nothing of their
 # caret, where Lumi has to look with a copy first. `preload` has the panel
-# loaded before the first press.
-capabilities = ["accessibility", "input", "clipboard", "preload"]
+# loaded before the first press. `suggestions` hears the word typed after `:`,
+# and nothing else that is typed, in a run that can keep and send nothing.
+capabilities = ["accessibility", "input", "clipboard", "preload", "suggestions"]
+events = ["suggest", "suggestion-chosen"]
+
+# Emoji side by side, the chosen one's name underneath. Not the brackets: in
+# some Telex layouts they type ơ and ư.
+[suggestions]
+triggers = [":", ";", "\\", "!", "#"]
+layout = "row"
 
 # The shortcut is set on the Settings tab, so Lumi's own Shortcuts tab is
 # hidden.

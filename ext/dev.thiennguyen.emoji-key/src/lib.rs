@@ -9,8 +9,15 @@
 //! the caret, or over the selection when there is one. Where an app takes
 //! neither, the emoji is copied and an alert says so, so a pick is never
 //! lost.
+//!
+//! **And without the panel** (`inline`): a word typed after `:` in any app
+//! brings emoji up beside the caret.
 
+mod find;
+mod inline;
+mod letters;
 mod mine;
+mod telex;
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -57,11 +64,21 @@ impl lumi::Guest for EmojiKey {
         answer(&request).map(|value| value.to_string())
     }
 
-    fn on_lifecycle(_event: lumi::Lifecycle) -> Result<(), String> {
-        Ok(())
+    fn on_lifecycle(event: lumi::Lifecycle) -> Result<(), String> {
+        match event {
+            lumi::Lifecycle::Installed | lumi::Lifecycle::Updated(_) => inline::leave_out_once(),
+            lumi::Lifecycle::Uninstalling => Ok(()),
+        }
     }
 
-    fn on_event(_name: String, _payload: String) -> Result<(), String> {
+    fn on_event(name: String, payload: String) -> Result<(), String> {
+        if let Some(asked) = lumi::suggestions::asked(&name, &payload) {
+            return inline::answer(&asked);
+        }
+        if let Some(emoji) = lumi::suggestions::chosen(&name, &payload) {
+            let emoji = mine::checked(&emoji)?.to_string();
+            return change(|mine| mine.use_one(&emoji, now())).map(|_| ());
+        }
         Ok(())
     }
 }
@@ -160,6 +177,12 @@ fn answer(request: &Value) -> Result<Value, String> {
             label_tabs();
             Ok(Value::Null)
         }
+        // Emoji as you type.
+        "inline" => inline::standing(),
+        "inline-change" => inline::change(request),
+        "in-front" => inline::in_front(),
+        "undrawn" => inline::keep_undrawn(&request["emoji"]).map(|()| Value::Null),
+        "forgive" => inline::forgive(text("text")),
         "middle" => lumi::set_position(PANEL, "center").map(|()| Value::Null),
         "settings" => {
             lumi::close_window(PANEL)?;

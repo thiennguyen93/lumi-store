@@ -66,6 +66,8 @@ const drawable = (() => {
 })();
 const hidden = new Set(ALL.filter((one) => one.version >= 14 && !drawable(one.emoji)));
 const shown = (one) => !hidden.has(one);
+// Said once for the emoji beside the caret, which nothing can look at first.
+call("undrawn", { emoji: [...hidden].map((one) => one.emoji) }).catch(() => {});
 
 // --- Drawing ----------------------------------------------------------------
 
@@ -94,13 +96,30 @@ function wear() {
   resize(size).catch(() => {});
 }
 
+// What the component made of a search that found nothing here: names run
+// together, or a slip of the keys (src/find.rs).
+let forgiven = { text: "", emoji: [] };
+
+function forgive(text) {
+  forgiven = { text, emoji: [] };
+  call("forgive", { text }).then((emoji) => {
+    if (forgiven.text !== text || query.value !== text) return;
+    forgiven.emoji = kept(emoji);
+    if (forgiven.emoji.length) draw();
+  }).catch(() => {});
+}
+
 /** What to show: what was searched for, the kaomoji, or every emoji. */
 function sections() {
   if (query.value.trim()) {
     const most = Math.max(...mine.used.map((used) => used.weight)) || 1;
     const weights = new Map(mine.used.map((used) => [find(used.emoji), used.weight / most]));
-    const found = search(query.value, { shown, used: (one) => weights.get(one) ?? 0, chat: settings["chat-words"] === "true" });
+    let found = search(query.value, { shown, used: (one) => weights.get(one) ?? 0, chat: settings["chat-words"] === "true" });
     const faces = kaomojiOn() ? searchKaomoji(query.value, wide() * (found.length ? 3 : 8)) : [];
+    if (!found.length && !faces.length) {
+      if (forgiven.text !== query.value) forgive(query.value);
+      found = forgiven.emoji;
+    }
     const both = [["found", "", L("Results", "Kết quả"), found], ["faces", "", "Kaomoji", faces]];
     // Somebody searching from the Kaomoji tab wants a kaomoji first.
     return (inKaomoji ? both.reverse() : both).filter(([, , , held]) => held.length);
@@ -439,6 +458,7 @@ const ICONS = {
   about: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
   settings: '<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
   insert: '<path d="M12 20h-1a2 2 0 0 1-2-2 2 2 0 0 1-2 2H6"/><path d="M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7"/><path d="M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1"/><path d="M6 4h1a2 2 0 0 1 2 2 2 2 0 0 1 2-2h1"/><path d="M9 6v12"/>',
+  away: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
   copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
   unpin: '<path d="M12 17v5"/><path d="M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89"/><path d="m2 2 20 20"/><path d="M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11"/>',
@@ -499,6 +519,18 @@ function openAppMenu(byKey = false) {
     make("div", { className: "line", role: "separator" }),
     item("settings", L("Settings…", "Cài đặt…"), openSettings, "⌘,"),
   );
+  // Known a moment later: which app this is up over, to keep `:` out of it.
+  call("in-front").then((front) => {
+    if (!front?.on || menu.hidden || app.ariaExpanded !== "true") return;
+    const label = front.out ? L(`Suggest emoji in ${front.name}`, `Gợi ý emoji trong ${front.name}`) : L(`Don’t suggest emoji in ${front.name}`, `Không gợi ý emoji trong ${front.name}`);
+    const run = () => {
+      closePopups();
+      const said = front.out ? L(`Emoji come up as you type in ${front.name}`, `Gõ trong ${front.name} sẽ gợi ý emoji`) : L(`No emoji as you type in ${front.name}`, `Không còn gợi ý khi gõ trong ${front.name}`);
+      call("inline-change", { what: "app", id: front.id, name: front.name, out: !front.out }).then(() => say(said, true)).catch(failed);
+    };
+    menu.lastElementChild.before(item(front.out ? "insert" : "away", label, run));
+    menu.style.left = `${Math.max(8, at.right - menu.offsetWidth)}px`;
+  }).catch(() => {});
   menu.hidden = false;
   app.ariaExpanded = "true";
   const at = app.getBoundingClientRect();
