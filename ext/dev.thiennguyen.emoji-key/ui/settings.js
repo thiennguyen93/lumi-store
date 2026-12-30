@@ -175,9 +175,17 @@ function trigger() {
   return row(title, "", group);
 }
 
+/** The app's own icon, or its first letter where this Mac has no such app. */
+function appIcon(app) {
+  const letter = make("span", { className: "letter", ariaHidden: "true", textContent: (app.name || app.id).slice(0, 1).toUpperCase() });
+  const drawn = make("img", { src: `/__lumi__/app-icon/${encodeURIComponent(app.id)}`, alt: "", draggable: false });
+  drawn.onerror = () => drawn.replaceWith(letter);
+  return drawn;
+}
+
 function leftOut() {
   const chips = make("div", { className: "chips" }, ...inline.apps.map((app) =>
-    make("span", { className: "chip" }, app.name || app.id, make("button", { type: "button", ariaLabel: L(`Suggest in ${app.name} again`, `Gợi ý lại trong ${app.name}`), textContent: "✕", onclick: () => change("app", { ...app, out: false }) })),
+    make("span", { className: "chip", title: app.id }, appIcon(app), app.name || app.id, make("button", { type: "button", ariaLabel: L(`Suggest in ${app.name} again`, `Gợi ý lại trong ${app.name}`), textContent: "✕", onclick: () => change("app", { ...app, out: false }) })),
   ));
   return row(L("Not in", "Không gợi ý trong"), L("To add an app, open Emoji Key over it and press ⌘K.", "Muốn thêm app, mở Emoji Key ngay trên app đó rồi nhấn ⌘K."), ...(inline.apps.length ? [chips] : []));
 }
