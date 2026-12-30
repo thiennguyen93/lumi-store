@@ -278,6 +278,32 @@ class TextInput(unittest.TestCase):
         self.assertIn("needs the text-input capability", self.refusal("", "text-input-default = false"))
         self.assertIn("is not true or false", self.refusal('"text-input"', 'text-input-default = "off"'))
 
+    def test_suggestions_need_their_word_table_event_and_marks(self):
+        def said(capabilities='"suggestions"', events='"suggest"', floor="1.121.0", table='triggers = ["@"]'):
+            text = BASE.replace(
+                'version = "1.0.0"',
+                f'version = "1.0.0"\ncapabilities = [{capabilities}]\nevents = [{events}]\nmin-lumi-version = "{floor}"',
+            ).format(fields="")
+            return tomllib.loads(text + (f"\n[suggestions]\n{table}\n" if table else ""))
+
+        for fine in (said(), said(capabilities='"suggestions", "network"'), said(table='triggers = ["@", "#"]\nlayout = "row"')):
+            publish.check_manifest("dev.you.thing", fine)
+        for wrong, why in (
+            (said(capabilities="", events=""), "needs the suggestions capability"),
+            (said(table=""), "add [suggestions] with triggers"),
+            (said(table="triggers = []"), "1 to 12 characters"),
+            (said(table='triggers = ["a"]'), "one mark or symbol"),
+            (said(table='triggers = [" "]'), "one mark or symbol"),
+            (said(table='triggers = ["@@"]'), "one mark or symbol"),
+            (said(table='triggers = ["@", "@"]'), "twice"),
+            (said(table='triggers = ["@"]\nlayout = "grid"'), "is not one Lumi draws"),
+            (said(events=""), "add it to events"),
+            (said(floor="1.120.0"), "from Lumi 1.121.0"),
+        ):
+            with self.assertRaises(SystemExit) as caught:
+                publish.check_manifest("dev.you.thing", wrong)
+            self.assertIn(why, str(caught.exception.code))
+
     def test_the_sound_stop_row_and_sound_ended_need_the_word(self):
         publish.check_manifest("dev.you.thing", self.manifest('"sound"', 'sound-stop-row = false\nevents = ["sound-ended"]'))
         self.assertIn("needs the sound capability", self.refusal('"menu"', "sound-stop-row = false"))

@@ -182,6 +182,11 @@ CAPABILITIES = {
     # `file-index` (what Lumi's scans read: names, sizes, dates and kinds of
     # files, never their contents), which brings `volumes` (`holding`).
     "volumes", "file-index",
+    # Lumi 1.121: the `suggestions` interface (rows beside the caret for a word
+    # typed after a character of the extension's, in a sealed run told that word
+    # and nothing else), described by `[suggestions]` (`check_suggestions`).
+    # Beside `network` or not: the review of what is listed is the guard.
+    "suggestions",
 }
 # What Lumi sends through `on-event`, and the capability hearing each costs —
 # `manifest::Event::needs`, `None` for one that costs none. Checked one way
@@ -224,6 +229,9 @@ EVENTS = {
     # extension, and the switch over that moved by somebody else.
     "text-input": "text-input",
     "text-input-enabled": "text-input",
+    # Lumi 1.121: a word that wants rows, and which of them was chosen.
+    "suggest": "suggestions",
+    "suggestion-chosen": "suggestions",
     # Lumi 1.60: the app in front changing.
     "front-app": "front-app",
     # Lumi 1.74: one of the extension's own sounds coming to its end or
@@ -1127,6 +1135,7 @@ def check_manifest(entry_id: str, manifest: dict):
     # `manifest.rs`'s `switches_of`: where each of Lumi's switches starts, in
     # `[switches]` or by a switch's older `*-default` key.
     check_switches(entry_id, manifest)
+    check_suggestions(entry_id, manifest)
     # And `manifest.rs`'s `launcher_of`: the extension's app in Applications.
     # What its `window` and `tab` name is checked once the windows and tabs
     # are (`check_launcher_targets`, below).
@@ -1889,6 +1898,35 @@ def check_switches(entry_id: str, manifest: dict):
             "[switches] is read from Lumi 1.89.0 — an older Lumi passes over the table, and every switch it "
             'names starts where that Lumi starts it; set min-lumi-version to "1.89.0" or later',
         )
+
+
+def check_suggestions(entry_id: str, manifest: dict):
+    """`[suggestions]`, held to Lumi's `manifest::suggestions_of`: the table and
+    the capability need each other and the `suggest` event, and each trigger is
+    one mark. Plus the floor: from Lumi 1.121.0."""
+    ext = manifest["extension"]
+    raw = manifest.get("suggestions")
+    if "suggestions" not in ext.get("capabilities", []):
+        if raw is not None:
+            fail(entry_id, "[suggestions] needs the suggestions capability — add it to capabilities")
+        return
+    if not isinstance(raw, dict):
+        fail(entry_id, "suggestions shows rows after a character of yours — add [suggestions] with triggers")
+    triggers = raw.get("triggers")
+    if not isinstance(triggers, list) or not 1 <= len(triggers) <= 12:
+        fail(entry_id, "[suggestions] triggers lists 1 to 12 characters a word may follow, the first by default")
+    for at, trigger in enumerate(triggers):
+        one = isinstance(trigger, str) and len(trigger) == 1
+        if not one or trigger.isalnum() or trigger == "_" or unicodedata.category(trigger)[0] in "MCZ":
+            fail(entry_id, f"[suggestions] trigger {trigger!r} must be one mark or symbol: letters, digits, \"_\" and spaces are the word")
+        if trigger in triggers[:at]:
+            fail(entry_id, f"[suggestions] lists the trigger {trigger!r} twice")
+    if raw.get("layout", "list") not in ("list", "row"):
+        fail(entry_id, f"[suggestions] layout {raw['layout']!r} is not one Lumi draws; use \"list\" or \"row\"")
+    if "suggest" not in ext.get("events", []):
+        fail(entry_id, 'suggestions are asked for with the "suggest" event — add it to events')
+    if (parse_triplet(rust_trim(ext.get("min-lumi-version", ext.get("min_lumi_version", "")))) or (0, 0, 0)) < (1, 121, 0):
+        fail(entry_id, 'suggestions are drawn from Lumi 1.121.0 — an older Lumi refuses the manifest; set min-lumi-version to "1.121.0" or later')
 
 
 def check_launcher(entry_id: str, manifest: dict):

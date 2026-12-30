@@ -522,13 +522,14 @@ function openAppMenu(byKey = false) {
   // Known a moment later: which app this is up over, to keep `:` out of it.
   call("in-front").then((front) => {
     if (!front?.on || menu.hidden || app.ariaExpanded !== "true") return;
-    const label = front.out ? L(`Suggest emoji in ${front.name}`, `Gợi ý emoji trong ${front.name}`) : L(`Don’t suggest emoji in ${front.name}`, `Không gợi ý emoji trong ${front.name}`);
+    const label = front.out ? L(`Suggest in ${front.name}`, `Gợi ý trong ${front.name}`) : L(`Don’t suggest in ${front.name}`, `Không gợi ý trong ${front.name}`);
     const run = () => {
       closePopups();
       const said = front.out ? L(`Emoji come up as you type in ${front.name}`, `Gõ trong ${front.name} sẽ gợi ý emoji`) : L(`No emoji as you type in ${front.name}`, `Không còn gợi ý khi gõ trong ${front.name}`);
       call("inline-change", { what: "app", id: front.id, name: front.name, out: !front.out }).then(() => say(said, true)).catch(failed);
     };
-    menu.lastElementChild.before(item(front.out ? "insert" : "away", label, run));
+    const added = item(front.out ? "insert" : "away", make("span", { className: "one", textContent: label }), run);
+    menu.lastElementChild.before(added);
     menu.style.left = `${Math.max(8, at.right - menu.offsetWidth)}px`;
   }).catch(() => {});
   menu.hidden = false;
