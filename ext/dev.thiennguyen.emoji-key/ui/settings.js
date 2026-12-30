@@ -326,16 +326,16 @@ function preview() {
     each.dataset.focus = `try:${word}`;
     return each;
   }));
-  // Under the word, and back from the edge where the panel is wide.
+  // Under the word, and back from the edge where the panel is wide. The frame
+  // is one size whatever is set, so nothing below it ever moves: a list too
+  // tall for it is drawn smaller, whole.
   requestAnimationFrame(() => {
     const room = panel.parentElement?.clientWidth ?? 0;
     panel.style.left = `${Math.max(10, Math.min(typed.offsetLeft, room - panel.offsetWidth - 10))}px`;
+    const tall = (panel.parentElement?.clientHeight ?? 0) - panel.offsetTop - 12;
+    if (panel.offsetHeight > tall && tall > 0) panel.style.transform = `scale(${tall / panel.offsetHeight})`;
   });
   const held = make("div", { className: "preview" }, line, tries, panel);
-  // As tall as the settings make the mini panel when it is full, whatever is
-  // tried: only a setting ever moves what is below.
-  const full = (list ? count * (glyph * 1.2 + 6) : size) + (foot ? 28 : 0);
-  held.style.setProperty("--full", `${Math.ceil(full + 8)}px`);
   return held;
 }
 
@@ -348,10 +348,18 @@ function miniPanel() {
     choice("mini-layout", L("Layout", "Kiểu"), "", ["row", L("Row", "Hàng ngang")], ["list", L("List", "Danh sách")]),
     choice("mini-size", L("Emoji size", "Cỡ emoji"), "", ...sizes),
     row(L("Emoji shown", "Số emoji"), "", counted(counts)),
-    ...(list ? [] : [toggle("mini-name", L("Emoji name", "Tên emoji"), L("The chosen one's, underneath.", "Tên của emoji đang chọn, ở dưới cùng."))]),
+    named(list),
     choice("mini-empty", L(`With only ${inline.trigger}`, `Khi chỉ gõ ${inline.trigger}`), "", ["used", L("Just used", "Vừa dùng")], ["pins", L("Pinned", "Đã ghim")], ["nothing", L("Nothing", "Không hiện")]),
   );
   made.querySelector("h2").after(preview());
+  return made;
+}
+
+/** The name underneath, which a list has beside every emoji: there the switch
+ *  stands on and still, and its row keeps its place. */
+function named(list) {
+  const made = toggle("mini-name", L("Emoji name", "Tên emoji"), list ? L("A list always shows them.", "Danh sách luôn hiện tên.") : L("The chosen one's, underneath.", "Tên của emoji đang chọn, ở dưới cùng."));
+  if (list) Object.assign(made.querySelector(".switch"), { disabled: true, ariaChecked: "true" });
   return made;
 }
 

@@ -26,6 +26,7 @@ button.link:hover:not(:disabled) { background: none; text-decoration: underline;
 .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); transition: left 0.15s; }
 .switch[aria-checked="true"], .switch[aria-checked="true"]:hover:not(:disabled) { background: var(--accent); }
 .switch[aria-checked="true"]::after { left: 18px; }
+.switch:disabled { opacity: 0.45; }
 @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
 
 .marks button { min-width: 34px; font: 600 14px/1 ui-monospace, Menlo, monospace; }
@@ -79,11 +80,11 @@ output { width: 36px; color: var(--dim); text-align: right; font-variant-numeric
 .toast { position: fixed; bottom: 14px; left: 50%; display: flex; gap: 12px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--raised); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); transform: translateX(-50%); white-space: nowrap; }
 
 /* The mini panel's picture: Lumi's own look (src/suggest in Lumi). */
-.preview { position: relative; height: calc(var(--full) + 58px); margin-bottom: 8px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--raised); overflow: hidden; }
+.preview { position: relative; height: 216px; margin-bottom: 8px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--raised); overflow: hidden; }
 .preview .line { font-size: 15px; line-height: 20px; white-space: pre; }
 .caret { display: inline-block; width: 2px; height: 18px; background: var(--accent); vertical-align: -3px; animation: caret 1s steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
-.mini { position: absolute; top: 40px; padding: 4px; border-radius: 12px; background: light-dark(rgba(250, 250, 252, 0.97), rgba(40, 40, 43, 0.96)); box-shadow: 0 0 0 0.5px light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.14)), 0 10px 32px light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.45)); outline: 0; }
+.mini { position: absolute; top: 38px; transform-origin: 0 0; padding: 4px; border-radius: 12px; background: light-dark(rgba(250, 250, 252, 0.97), rgba(40, 40, 43, 0.96)); box-shadow: 0 0 0 0.5px light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.14)), 0 10px 32px light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.45)); outline: 0; }
 .mini:focus-visible { box-shadow: 0 0 0 3px var(--ring), 0 0 0 0.5px var(--accent); }
 .mini.row-of .of { display: flex; gap: 2px; }
 .mini .one { display: flex; flex: none; align-items: center; justify-content: center; border-radius: 7px; line-height: 1.2; }
