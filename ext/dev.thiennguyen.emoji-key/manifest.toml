@@ -65,6 +65,19 @@ preload = true
 width = 464
 height = 440
 
+# The tour an install opens, and an update from before 0.3.0 once
+# (src/welcome.rs). Lumi's About page opens it again. Laid out for this size
+# and no other; the height holds macOS's title bar too (32 points), so the
+# page itself is 474 high.
+[[window]]
+name = "welcome"
+title = "Welcome to Emoji Key"
+path = "welcome.html"
+width = 600
+height = 506
+resizable = false
+maximizable = false
+
 # The language of the panel and the Settings tab. Search takes both always.
 [[settings]]
 name = "language"

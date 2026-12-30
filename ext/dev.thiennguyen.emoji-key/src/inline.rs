@@ -16,13 +16,6 @@ use crate::find::{self, Taste};
 /// (`shown` in ui/panel.js).
 const UNDRAWN: &str = "undrawn";
 
-/// The storage key that says the apps with a `:` of their own were left out
-/// once: put back by the person, they stay.
-const LEFT_OUT: &str = "left-out";
-
-/// Slack and Discord open a list of their own at a colon.
-const OWN_COLON: [(&str, &str); 2] = [("com.tinyspeck.slackmacgap", "Slack"), ("com.hnc.Discord", "Discord")];
-
 /// Before anything has been used, as many as the widest mini panel holds.
 const TO_START: [&str; 8] = ["😂", "❤️", "👍", "😭", "🙏", "🔥", "🥰", "🎉"];
 
@@ -133,18 +126,6 @@ pub fn forgive(text: &str) -> Result<Value, String> {
     let word: String = text.chars().filter(|c| c.is_alphanumeric()).take(48).collect();
     let taste = Taste { chat: crate::setting("chat-words") != "false", ..Taste::default() };
     Ok(json!(find::find(&word, &word, &taste, 24).emoji.iter().map(|one| one.emoji).collect::<Vec<_>>()))
-}
-
-/// Once, as this version arrives: stay out of the apps that answer a colon
-/// themselves. Whatever the person leaves out or puts back later is theirs.
-pub fn leave_out_once() -> Result<(), String> {
-    if storage::get(LEFT_OUT)?.is_some() {
-        return Ok(());
-    }
-    if suggestions::current()?.skipped.is_empty() {
-        suggestions::set_skipped(&OWN_COLON.map(|(bundle_id, name)| App { bundle_id: bundle_id.to_string(), name: name.to_string() }))?;
-    }
-    storage::put(LEFT_OUT, "1", None).map(|_| ()).map_err(storage::PutError::into_message)
 }
 
 /// How it stands, for the Settings tab and the panel's menu.

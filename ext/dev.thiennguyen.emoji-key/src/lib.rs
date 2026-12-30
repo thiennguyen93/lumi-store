@@ -18,6 +18,7 @@ mod inline;
 mod letters;
 mod mine;
 mod telex;
+mod welcome;
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -57,7 +58,7 @@ impl lumi::Guest for EmojiKey {
     }
 
     fn run_ui(window: String, request: String) -> Result<String, String> {
-        if window != PANEL && window != SETTINGS {
+        if ![PANEL, SETTINGS, welcome::WELCOME].contains(&window.as_str()) {
             return Err(format!("no window {window}"));
         }
         let request: Value = serde_json::from_str(&request).map_err(|err| err.to_string())?;
@@ -66,7 +67,8 @@ impl lumi::Guest for EmojiKey {
 
     fn on_lifecycle(event: lumi::Lifecycle) -> Result<(), String> {
         match event {
-            lumi::Lifecycle::Installed | lumi::Lifecycle::Updated(_) => inline::leave_out_once(),
+            lumi::Lifecycle::Installed => welcome::on_install(),
+            lumi::Lifecycle::Updated(from) => welcome::on_update(&from),
             lumi::Lifecycle::Uninstalling => Ok(()),
         }
     }
@@ -183,6 +185,9 @@ fn answer(request: &Value) -> Result<Value, String> {
         "in-front" => inline::in_front(),
         "undrawn" => inline::keep_undrawn(&request["emoji"]).map(|()| Value::Null),
         "forgive" => inline::forgive(text("text")),
+        // The Welcome window.
+        "welcome" => welcome::why(),
+        "leave" => welcome::leave(request["settings"].as_bool().unwrap_or(false)),
         "middle" => lumi::set_position(PANEL, "center").map(|()| Value::Null),
         "settings" => {
             lumi::close_window(PANEL)?;

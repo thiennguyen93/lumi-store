@@ -6,7 +6,7 @@ Type **:** and a word in any app: `:fire`, `:huhu`, `:cat`. Emoji come up beside
 
 - **However you type Vietnamese.** `:chiuj`, `:chiu5` and `:chịu` find the same emoji, with Lumi's Vietnamese typing, another input method or none.
 - **Words run together.** `:redheart`, `:matcuoi`, and `:rokcet` still finds 🚀.
-- **Out of the way.** `10:30` and `https://` bring up nothing. Slack and Discord have a list of their own, so it stays out of them; choose the apps, or another character such as **;**, in Settings.
+- **Out of the way.** `10:30` and `https://` bring up nothing. Slack and Discord open a list of their own at a colon too; to see only one, leave those apps out or choose another character such as **;** in Settings.
 - **With your snippets.** Where a snippet matches too, it comes first. Settings can put emoji first.
 
 In Chrome, Edge and other Chromium browsers, turn it on once in Settings.

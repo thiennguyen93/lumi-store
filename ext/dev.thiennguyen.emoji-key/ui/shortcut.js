@@ -87,9 +87,10 @@ function holdersText(holders) {
 /**
  * The row, drawn into `keys` (the button) and `status` (the line under its
  * name), in the language `L(english, vietnamese)` picks. Answers `read`, to
- * read the key again, and `draw`, for a change of language.
+ * read the key again, and `draw`, for a change of language. `heard` is told
+ * the key as caps, none for no key, each time the row is drawn.
  */
-export function shortcutRow({ keys, status, L }) {
+export function shortcutRow({ keys, status, L, heard = () => {} }) {
   const COMMAND = "open";
   const keysButton = keys;
   const statusLine = status;
@@ -196,6 +197,7 @@ export function shortcutRow({ keys, status, L }) {
   function drawShortcut() {
     drawKeys();
     drawLine();
+    heard(own?.key ? capsOf(own.key) : [], own !== undefined);
   }
 
   // --- The key --------------------------------------------------------------
