@@ -1,4 +1,30 @@
 {
+  "0.3.1": {
+    "notesSha256": "cce6b9830eee3686b3ea7925f3505f455b14697f66fc41488f02eadba581c393",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Skin tone fixes and restored emoji",
+          "items": [
+            "You can now set skin tones for emoji in Pinned and Recently used too.",
+            "Choosing a skin tone no longer pushes People emoji out of the panel.",
+            "A few People emoji keep their usual color where macOS lacks newer skin tones.",
+            "The grey heart and the equals sign are back in the panel and in search."
+          ]
+        },
+        "vi": {
+          "headline": "Sửa tông màu da và khôi phục emoji",
+          "items": [
+            "Giờ bạn có thể chọn tông màu da cho emoji ở mục Đã ghim và Dùng gần đây.",
+            "Chọn tông màu da không còn đẩy emoji người ra khỏi bảng nữa.",
+            "Vài emoji người giữ màu thường khi macOS chưa có tông da mới hơn.",
+            "Trái tim xám và dấu bằng đã trở lại trong bảng và khi tìm kiếm."
+          ]
+        }
+      }
+    }
+  },
   "0.3.0": {
     "notesSha256": "68740cf8aa5ee8dc51aefb6e4d186690e909afb1f990a092d4e05a6f92b34651",
     "summary": {
