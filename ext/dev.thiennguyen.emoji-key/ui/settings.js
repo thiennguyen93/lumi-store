@@ -368,7 +368,6 @@ function draw() {
 
   page.replaceChildren(
     section(L("Shortcut", "Phím tắt"), row(L("Open Emoji Key", "Mở Emoji Key"), status, keys)),
-    ...asYouType(),
     section(
       L("Look", "Giao diện"),
       choice("language", L("Language", "Ngôn ngữ"), L("Search always takes both.", "Ô tìm luôn nhận cả hai."), ["en", "English"], ["vi", "Tiếng Việt"]),
@@ -401,6 +400,7 @@ function draw() {
       toggle("chat-words", L("Vietnamese chat words", "Từ hay dùng khi chat"), L("hihi finds 😁, huhu finds 😭.", "hihi ra 😁, huhu ra 😭.")),
       toggle("kaomoji", "Kaomoji", L("Faces such as (^_^) and (╥﹏╥), in a tab and in search.", "Mặt chữ như (^_^) và (╥﹏╥), trong một tab và khi tìm.")),
     ),
+    ...asYouType(),
     section(
       L("Your emoji", "Emoji của bạn"),
       toggle("show-used", L("Show recently used", "Hiện mục gần đây"), ""),
