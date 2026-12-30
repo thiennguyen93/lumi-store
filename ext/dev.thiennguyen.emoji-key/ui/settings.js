@@ -280,7 +280,7 @@ function swung(text, moving) {
 }
 
 // What the panel is signed with (`look` in src/inline.rs), and Lumi's mark.
-const SIGN = "Lumi Emoji Key";
+const SIGN = "Lumi";
 const MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.8" d="M10.59 4.81 Q12 3.4 13.41 4.81 L19.19 10.59 Q20.6 12 19.19 13.41 L13.41 19.19 Q12 20.6 10.59 19.19 L4.81 13.41 Q3.4 12 4.81 10.59 Z"/><path fill="currentColor" d="M13.0 7.2 L9.2 12.9 L11.5 12.9 L11.0 16.8 L14.8 11.1 L12.5 11.1 Z"/></svg>';
 
 /** The mini panel over a line of text, as Lumi will draw it. */

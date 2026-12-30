@@ -59,8 +59,8 @@ fn look(settings: &Settings) -> Look {
         }),
         // A list is as tall as it is long: `miniCount` in ui/look.js.
         room: count.clamp(4, if list { 6 } else { 8 }),
-        // Lumi's mark, and this name beside it: `SIGN` in ui/settings.js.
-        sign: Some(Sign { text: Some("Lumi Emoji Key".to_string()), icon: None, coloured: false }),
+        // Lumi's mark and name, and no name of ours: `SIGN` in ui/settings.js.
+        sign: Some(Sign { text: Some("Lumi".to_string()), icon: None, coloured: false }),
         // Under a list it says whose it is; the names are beside the emoji.
         footer: list || settings.of("mini-name") != "false",
         highlight: HUES.iter().find(|(name, _)| *name == hue).map(|(_, colour)| colour.to_string()),
