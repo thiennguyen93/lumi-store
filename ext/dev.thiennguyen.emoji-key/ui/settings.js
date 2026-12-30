@@ -322,7 +322,12 @@ function preview() {
     const room = panel.parentElement?.clientWidth ?? 0;
     panel.style.left = `${Math.max(10, Math.min(typed.offsetLeft, room - panel.offsetWidth - 10))}px`;
   });
-  return make("div", { className: "preview" }, line, panel, tries);
+  const held = make("div", { className: "preview" }, line, tries, panel);
+  // As tall as the settings make the mini panel when it is full, whatever is
+  // tried: only a setting ever moves what is below.
+  const full = list ? count * (glyph * 1.2 + 6) : size + (settings["mini-name"] === "true" ? 28 : 0);
+  held.style.setProperty("--full", `${Math.ceil(full + 8)}px`);
+  return held;
 }
 
 function miniPanel() {
