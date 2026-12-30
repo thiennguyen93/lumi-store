@@ -65,7 +65,7 @@
     },
     {
       "headline": "Make both panels yours",
-      "sub": "Colors, size and layout: the big one, and the one beside your cursor.",
+      "sub": "Light or dark, glass, colors, size and layout. English or Vietnamese.",
       "window": "Lumi Settings",
       "tab": "Extensions › Emoji Key",
       "width": 570,
@@ -76,8 +76,8 @@
       "theme": "light",
       "callout": {
         "title": "Emoji Key",
-        "label": "Beside your cursor",
-        "body": "A <b>row</b> or a <b>list</b>, as big or small as you like.",
+        "label": "A look of your own",
+        "body": "Clear or frosted <b>glass</b>, and a <b>color</b> both panels wear.",
         "side": "left"
       },
       "left": 506
