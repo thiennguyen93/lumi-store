@@ -3617,6 +3617,19 @@ interface suggestions {
     /// One row under the other, or side by side.
     enum layout { %list, row }
 
+    /// Whose panel it is, at the start of the line underneath. Lumi's mark and
+    /// name stand there for whatever is `none`.
+    record sign {
+        /// One line of at most 32 characters. Left out where the panel is too
+        /// narrow for it beside a label.
+        text: option<string>,
+        /// A Lucide icon's name, or an `.svg` under your `ui/`, spelled as a
+        /// menu bar item's icon is.
+        icon: option<string>,
+        /// The icon in its own colours, rather than in the line's ink.
+        coloured: bool,
+    }
+
     /// How the panel is drawn, for an extension that lets the person choose.
     /// What is `none` is as it would be without a look: the manifest's
     /// `layout`, medium for a row and small for a list, and the Mac's accent
@@ -3629,9 +3642,11 @@ interface suggestions {
         /// are typed. A list is as tall as its rows.
         room: u32,
         /// The line underneath: the chosen one's label for a row, your
-        /// extension's name for a list, the key that takes it, and Lumi's
-        /// mark.
+        /// extension's name for a list, whose panel it is, and the key that
+        /// takes the chosen one.
         footer: bool,
+        /// Whose panel it is. Lumi's mark and name when it is `none`.
+        sign: option<sign>,
         /// Behind the chosen one, as `#rrggbb`. What it types is white on it.
         highlight: option<string>,
     }

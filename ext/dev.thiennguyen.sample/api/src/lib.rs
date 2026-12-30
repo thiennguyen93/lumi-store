@@ -3416,6 +3416,10 @@ pub mod suggestions {
     /// chosen one.
     pub use wit::Look;
 
+    /// Whose panel it is, in the line underneath: a text and an icon of your
+    /// own, or Lumi's for what is `None`.
+    pub use wit::Sign;
+
     /// One row under the other, or side by side.
     pub use wit::Layout;
 

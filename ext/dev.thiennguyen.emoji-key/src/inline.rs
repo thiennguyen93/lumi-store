@@ -7,7 +7,7 @@
 
 use lumi_extension_api as lumi;
 use lumi::storage;
-use lumi::suggestions::{self, App, Layout, Look, Row, Size};
+use lumi::suggestions::{self, App, Layout, Look, Row, Sign, Size};
 use serde_json::{json, Value};
 
 use crate::find::{self, Taste};
@@ -59,6 +59,8 @@ fn look(settings: &Settings) -> Look {
         }),
         // A list is as tall as it is long: `miniCount` in ui/look.js.
         room: count.clamp(4, if list { 6 } else { 8 }),
+        // Lumi's mark, and this name beside it: `SIGN` in ui/settings.js.
+        sign: Some(Sign { text: Some("Lumi Emoji Key".to_string()), icon: None, coloured: false }),
         // Under a list it says whose it is; the names are beside the emoji.
         footer: list || settings.of("mini-name") != "false",
         highlight: HUES.iter().find(|(name, _)| *name == hue).map(|(_, colour)| colour.to_string()),
