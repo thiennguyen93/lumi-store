@@ -183,11 +183,47 @@ function appIcon(app) {
   return drawn;
 }
 
+// Where the apps were scrolled to, kept between drawings.
+let along = 0;
+
+/** The apps on one line, however many: it scrolls sideways, an edge fades
+ *  where there are more, and an arrow there is for a mouse that cannot. */
+function strip(chips) {
+  const line = make("div", { className: "chips" }, ...chips);
+  const arrow = (way, label, points) => {
+    const each = make("button", { type: "button", className: `more ${way < 0 ? "back" : "on"}`, tabIndex: -1, ariaLabel: label, onclick: () => line.scrollBy({ left: way * line.clientWidth * 0.8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }) });
+    each.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${points}"/></svg>`;
+    return each;
+  };
+  const held = make("div", { className: "strip" }, line, arrow(-1, L("Earlier apps", "App phía trước"), "m15 18-6-6 6-6"), arrow(1, L("Later apps", "App phía sau"), "m9 18 6-6-6-6"));
+  const mark = () => {
+    if (!line.isConnected) return;
+    along = line.scrollLeft;
+    held.classList.toggle("before", along > 1);
+    held.classList.toggle("after", along + line.clientWidth < line.scrollWidth - 1);
+  };
+  line.addEventListener("scroll", mark, { passive: true });
+  new ResizeObserver(mark).observe(line);
+  requestAnimationFrame(() => {
+    line.scrollLeft = along;
+    mark();
+  });
+  return held;
+}
+
 function leftOut() {
-  const chips = make("div", { className: "chips" }, ...inline.apps.map((app) =>
-    make("span", { className: "chip", title: app.id }, appIcon(app), make("span", { className: "of-app", textContent: app.name || app.id }), make("button", { type: "button", ariaLabel: L(`Suggest in ${app.name} again`, `Gợi ý lại trong ${app.name}`), textContent: "✕", onclick: () => change("app", { ...app, out: false }) })),
-  ));
-  return row(L("Not in", "Không gợi ý trong"), L("To add an app, open Emoji Key over it and press ⌘K.", "Muốn thêm app, mở Emoji Key ngay trên app đó rồi nhấn ⌘K."), ...(inline.apps.length ? [chips] : []));
+  const { apps } = inline;
+  const chips = apps.map((app, at) => {
+    const away = make("button", { type: "button", ariaLabel: L(`Suggest in ${app.name} again`, `Gợi ý lại trong ${app.name}`), textContent: "✕" });
+    away.dataset.focus = `app:${app.id}`;
+    // To the one that takes its place, so the next is a press away.
+    away.onclick = () => {
+      const next = apps[at + 1] ?? apps[at - 1];
+      change("app", { ...app, out: false }).then(() => next && page.querySelector(`[data-focus="${CSS.escape(`app:${next.id}`)}"]`)?.focus());
+    };
+    return make("span", { className: "chip", title: app.name || app.id }, appIcon(app), make("span", { className: "of-app", textContent: app.name || app.id }), away);
+  });
+  return row(L("Not in", "Không gợi ý trong"), L("To add an app, open Emoji Key over it and press ⌘K.", "Muốn thêm app, mở Emoji Key ngay trên app đó rồi nhấn ⌘K."), ...(chips.length ? [strip(chips)] : []));
 }
 
 function asYouType() {
