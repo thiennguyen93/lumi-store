@@ -21,7 +21,7 @@
       "inset": "0",
       "callout": {
         "title": "Emoji Key",
-        "label": "One shortcut, in any app",
+        "label": "Or see them all",
         "body": "Press <b>⌥⌘Space</b>, type what you mean, press <b>Return</b>.",
         "side": "left"
       }
@@ -64,21 +64,23 @@
       }
     },
     {
-      "headline": "Make the panel yours",
-      "sub": "Its size, glass, colors and layout, and where on the screen it opens.",
+      "headline": "Make both panels yours",
+      "sub": "Colors, size and layout: the big one, and the one beside your cursor.",
       "window": "Lumi Settings",
       "tab": "Extensions › Emoji Key",
-      "width": 680,
-      "height": 440,
-      "zoom": 1.25,
-      "top": 250,
+      "width": 570,
+      "height": 510,
+      "zoom": 1.2,
+      "top": 236,
       "page": "settings.html",
       "theme": "light",
       "callout": {
         "title": "Emoji Key",
-        "label": "Big ones or many",
-        "body": "From <b>8</b> big emoji in a row to <b>12</b> small ones."
-      }
+        "label": "Beside your cursor",
+        "body": "A <b>row</b> or a <b>list</b>, as big or small as you like.",
+        "side": "left"
+      },
+      "left": 506
     },
     {
       "headline": "Every emoji, in your skin tone",
@@ -96,6 +98,25 @@
         "title": "Emoji Key",
         "label": "All from the keyboard",
         "body": "<b>Tab</b> goes to the next category, and the <b>arrow keys</b> pick from it."
+      }
+    },
+    {
+      "headline": "Emoji without leaving the line",
+      "sub": "Type : and what you mean, in any app. Press Return and it goes in.",
+      "window": "Notes",
+      "tab": "",
+      "width": 620,
+      "height": 400,
+      "zoom": 1.25,
+      "top": 236,
+      "left": 108,
+      "page": "welcome.html",
+      "theme": "light",
+      "inset": "0",
+      "callout": {
+        "title": "Emoji Key",
+        "label": "The way you already type",
+        "body": "<b>:fire</b>, <b>:huhu</b> and <b>:)</b> all find theirs. <b>Tab</b> picks another."
       }
     }
   ]

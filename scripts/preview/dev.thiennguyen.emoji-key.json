@@ -1,4 +1,5 @@
 {
+  "inline": { "on": true, "trigger": ":", "triggers": [":", ";", "\\", "!", "#"], "heldBy": null, "first": false, "browsers": true, "apps": [] },
   "mine": {
     "pins": ["👍", "🎉", "🙏", "🔥", "¯\\_(ツ)_/¯", "(╯°□°)╯︵ ┻━┻", "(^_^)"],
     "used": [

@@ -13,9 +13,13 @@
       : fetched(url, init);
   win.dispatchEvent(new win.Event("focus"));
   await sleep(300);
-  // The end of Look and the start of Layout, clear of the callout over the
-  // window's corner.
-  win.scrollTo(0, doc.querySelectorAll("section")[2].offsetTop - 118);
+  // The mini panel's part, its picture showing a word being typed.
+  [...doc.querySelectorAll(".tries button")].find((word) => word.textContent === ":fire").click();
+  await sleep(200);
+  doc.querySelector('[data-focus="mini-layout:list"]').click();
+  await sleep(200);
+  const part = [...doc.querySelectorAll("section")].find((one) => one.querySelector(".preview"));
+  win.scrollTo(0, part.offsetTop - 14);
   await sleep(300);
-  return doc.querySelector(".cap") ? "ok" : "the shortcut is not drawn";
+  return doc.querySelector(".mini .lit")?.textContent.startsWith("🔥") ? "ok" : "the mini panel is not drawn";
 })()
