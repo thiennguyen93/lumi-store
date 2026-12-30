@@ -322,3 +322,78 @@ label = "2"
 value = "3"
 label = "3"
 
+# The mini panel: what comes up beside the caret for a word typed after `:`.
+# `look` in src/inline.rs hands these to Lumi, which draws it.
+[[settings]]
+name = "mini-layout"
+label = "Mini panel layout"
+kind = "select"
+default = "row"
+
+[[settings.options]]
+value = "row"
+label = "Row"
+
+[[settings.options]]
+value = "list"
+label = "List"
+
+[[settings]]
+name = "mini-size"
+label = "Mini panel emoji size"
+kind = "select"
+default = "medium"
+
+[[settings.options]]
+value = "small"
+label = "Small"
+
+[[settings.options]]
+value = "medium"
+label = "Medium"
+
+[[settings.options]]
+value = "large"
+label = "Large"
+
+[[settings]]
+name = "mini-count"
+label = "Mini panel emoji"
+kind = "select"
+default = "6"
+
+[[settings.options]]
+value = "4"
+label = "4"
+
+[[settings.options]]
+value = "6"
+label = "6"
+
+[[settings.options]]
+value = "8"
+label = "8"
+
+[[settings]]
+name = "mini-name"
+label = "Mini panel emoji name"
+kind = "bool"
+default = "true"
+
+[[settings]]
+name = "mini-empty"
+label = "Mini panel before a word"
+kind = "select"
+default = "used"
+
+[[settings.options]]
+value = "used"
+label = "Just used"
+
+[[settings.options]]
+value = "pins"
+label = "Pinned"
+
+[[settings.options]]
+value = "nothing"
+label = "Nothing"

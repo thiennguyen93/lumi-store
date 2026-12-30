@@ -7,7 +7,7 @@
 
 use lumi_extension_api as lumi;
 use lumi::storage;
-use lumi::suggestions::{self, App, Row};
+use lumi::suggestions::{self, App, Layout, Look, Row, Size};
 use serde_json::{json, Value};
 
 use crate::find::{self, Taste};
@@ -23,11 +23,32 @@ const LEFT_OUT: &str = "left-out";
 /// Slack and Discord open a list of their own at a colon.
 const OWN_COLON: [(&str, &str); 2] = [("com.tinyspeck.slackmacgap", "Slack"), ("com.hnc.Discord", "Discord")];
 
-/// As many as a row of them holds.
-const MOST: usize = 6;
+/// Before anything has been used, as many as the widest mini panel holds.
+const TO_START: [&str; 8] = ["😂", "❤️", "👍", "😭", "🙏", "🔥", "🥰", "🎉"];
 
-/// Before anything has been used.
-const TO_START: [&str; MOST] = ["😂", "❤️", "👍", "😭", "🙏", "🔥"];
+/// `HUES` in ui/look.js.
+const HUES: [(&str, &str); 6] =
+    [("blue", "#378add"), ("purple", "#8e5bd9"), ("pink", "#e0559a"), ("orange", "#e8820c"), ("green", "#2fa35a"), ("gray", "#85858c")];
+
+/// The mini panel as the settings say.
+fn look() -> Look {
+    let list = crate::setting("mini-layout") == "list";
+    let count: u32 = crate::setting("mini-count").parse().unwrap_or(6);
+    let hue = crate::setting("highlight");
+    Look {
+        layout: Some(if list { Layout::List } else { Layout::Row }),
+        size: Some(match crate::setting("mini-size").as_str() {
+            "small" => Size::Small,
+            "large" => Size::Large,
+            _ => Size::Medium,
+        }),
+        // A list is as tall as it is long: `miniCount` in ui/look.js.
+        room: count.clamp(4, if list { 6 } else { 8 }),
+        // A list has every name beside its emoji already.
+        footer: !list && crate::setting("mini-name") != "false",
+        highlight: HUES.iter().find(|(name, _)| *name == hue).map(|(_, colour)| colour.to_string()),
+    }
+}
 
 /// Newer than this, an emoji waits for the panel to say it can be drawn.
 const SURELY_DRAWN: f32 = 15.0;
@@ -36,12 +57,20 @@ const SURELY_DRAWN: f32 = 15.0;
 pub fn answer(asked: &suggestions::Asked) -> Result<(), String> {
     let (mine, _) = crate::read()?;
     let undrawn = undrawn()?;
+    let look = look();
+    let most = look.room as usize;
     let tone: usize = crate::setting("tone").parse().unwrap_or(0);
     let found = if asked.word.is_empty() {
-        let usual = mine.used.iter().map(|used| used.emoji.as_str()).chain(mine.pins.iter().map(String::as_str)).chain(TO_START);
+        let used = mine.used.iter().map(|used| used.emoji.as_str());
+        let pins = mine.pins.iter().map(String::as_str);
+        let usual: Vec<&str> = match crate::setting("mini-empty").as_str() {
+            "nothing" => Vec::new(),
+            "pins" => pins.collect(),
+            _ => used.chain(pins).chain(TO_START).collect(),
+        };
         let mut emoji: Vec<&find::Emoji> = Vec::new();
-        for one in usual.filter_map(find::named) {
-            if emoji.len() < MOST && !emoji.iter().any(|kept| kept.emoji == one.emoji) {
+        for one in usual.into_iter().filter_map(find::named) {
+            if emoji.len() < most && !emoji.iter().any(|kept| kept.emoji == one.emoji) {
                 emoji.push(one);
             }
         }
@@ -52,7 +81,7 @@ pub fn answer(asked: &suggestions::Asked) -> Result<(), String> {
             used: mine.shares(crate::now()),
             undrawn: undrawn.iter().map(String::as_str).collect(),
         };
-        find::find(&asked.word, &asked.raw, &taste, MOST)
+        find::find(&asked.word, &asked.raw, &taste, most)
     };
     let vietnamese = crate::vietnamese();
     let rows: Vec<Row> = found
@@ -60,7 +89,7 @@ pub fn answer(asked: &suggestions::Asked) -> Result<(), String> {
         .iter()
         .map(|one| Row { id: one.emoji.to_string(), insert: one.in_tone(tone).to_string(), label: if vietnamese { one.vi } else { one.en }.to_string() })
         .collect();
-    suggestions::answer(&rows, found.guess)
+    suggestions::answer_with(&rows, found.guess, &look)
 }
 
 fn undrawn() -> Result<Vec<String>, String> {

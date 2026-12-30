@@ -3411,6 +3411,17 @@ pub mod suggestions {
     /// most 512 characters) and what it is called (`label`).
     pub use wit::Row;
 
+    /// How the panel is drawn ([`answer_with`]): list or row, how big, how
+    /// many it has room for, the line underneath and the colour behind the
+    /// chosen one.
+    pub use wit::Look;
+
+    /// One row under the other, or side by side.
+    pub use wit::Layout;
+
+    /// How big the rows are drawn.
+    pub use wit::Size;
+
     /// An app you are kept out of.
     pub use wit::App;
 
@@ -3462,7 +3473,13 @@ pub mod suggestions {
     /// matched what was typed and these are a guess at a slip: a guess never
     /// comes before a snippet of the person's.
     pub fn answer(rows: &[Row], guess: bool) -> Result<(), String> {
-        wit::answer(rows, guess)
+        wit::answer(rows, guess, None)
+    }
+
+    /// [`answer`], drawn as `look` says, for an extension that lets the person
+    /// choose: at most 8 rows, and no more than it has room for.
+    pub fn answer_with(rows: &[Row], guess: bool, look: &Look) -> Result<(), String> {
+        wit::answer(rows, guess, Some(look))
     }
 
     /// How your suggestions stand now. Refused from the `suggest` run, as

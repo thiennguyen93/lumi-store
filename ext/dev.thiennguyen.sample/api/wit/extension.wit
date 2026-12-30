@@ -3611,10 +3611,35 @@ interface suggestions {
         label: string,
     }
 
-    /// Answer the word this run was told of, best first, at most 6 rows. Once
-    /// per run, and only from the `suggest` run. `guess` says nothing matched
-    /// what was typed and these are a guess at a slip.
-    answer: func(rows: list<row>, guess: bool) -> result<_, string>;
+    /// How big the rows are drawn.
+    enum size { small, medium, large }
+
+    /// One row under the other, or side by side.
+    enum layout { %list, row }
+
+    /// How the panel is drawn, for an extension that lets the person choose.
+    /// What is `none` is as it would be without a look: the manifest's
+    /// `layout`, medium for a row and small for a list, and the Mac's accent
+    /// colour.
+    record look {
+        layout: option<layout>,
+        size: option<size>,
+        /// How many rows it has room for, 1 to 8. The panel is that wide
+        /// whatever matches, so that nothing beside the caret moves as letters
+        /// are typed. A list is as tall as its rows.
+        room: u32,
+        /// The line underneath: the chosen one's label for a row, your
+        /// extension's name for a list, and the key that takes it.
+        footer: bool,
+        /// Behind the chosen one, as `#rrggbb`. What it types is white on it.
+        highlight: option<string>,
+    }
+
+    /// Answer the word this run was told of, best first, at most 8 rows and no
+    /// more than `look` has room for: 6 without one. Once per run, and only
+    /// from the `suggest` run. `guess` says nothing matched what was typed and
+    /// these are a guess at a slip.
+    answer: func(rows: list<row>, guess: bool, look: option<look>) -> result<_, string>;
 
     /// An app you are kept out of.
     record app {

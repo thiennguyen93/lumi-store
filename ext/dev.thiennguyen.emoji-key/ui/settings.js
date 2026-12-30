@@ -3,8 +3,8 @@
 // and used is the component's (`mine`).
 
 import { call, mineOf, readSettings, saveSettings, settled } from "./bridge.js";
-import { DEFAULTS, HUES, LOOKS } from "./look.js";
-import { find, inTone } from "./search.js";
+import { DEFAULTS, HUES, LOOKS, MINI, miniCount } from "./look.js";
+import { find, inTone, search } from "./search.js";
 import { shortcutRow } from "./shortcut.js";
 
 const page = document.getElementById("page");
@@ -142,7 +142,7 @@ function hues() {
   const named = { blue: ["Blue", "Xanh dương"], purple: ["Purple", "Tím"], pink: ["Pink", "Hồng"], orange: ["Orange", "Cam"], green: ["Green", "Xanh lá"], gray: ["Gray", "Xám"] };
   const group = radios("highlight", title, "hues", Object.keys(HUES).map((hue) => [hue, "", { ariaLabel: L(...named[hue]) }]));
   [...group.children].forEach((each, at) => each.style.setProperty("--hue", Object.values(HUES)[at]));
-  return row(title, "", group);
+  return row(title, L("In the panel and the mini panel.", "Cho cả panel và mini panel."), group);
 }
 
 const plain = (textContent, disabled, onclick) => make("button", { type: "button", textContent, disabled, onclick });
@@ -200,7 +200,110 @@ function asYouType() {
       ),
     );
   }
-  return [section(L("As you type", "Khi đang gõ"), ...rows)];
+  return [section(L("As you type", "Khi đang gõ"), ...rows), ...(inline.on ? [miniPanel()] : [])];
+}
+
+// --- The mini panel ---------------------------------------------------------
+
+// What is typed in the picture of it, and the one chosen there.
+let tried = "";
+let lit = 0;
+const TRIES = ["", "huhu", "tim", "fire"];
+
+/** The emoji it would show for what is tried. */
+function miniRows() {
+  const most = miniCount(settings);
+  if (tried) return search(tried, { chat: settings["chat-words"] === "true" }).slice(0, most);
+  const start = ["😂", "❤️", "👍", "😭", "🙏", "🔥", "🥰", "🎉"];
+  const used = mine.used.map((one) => one.emoji);
+  const shown = { used: [...used, ...mine.pins, ...start], pins: mine.pins, nothing: [] }[settings["mini-empty"]] ?? [];
+  return [...new Set(shown.map(find).filter(Boolean))].slice(0, most);
+}
+
+/** A name in the room there is, going to and fro when there is not enough. */
+function swung(text, moving) {
+  const inner = make("span", { textContent: text });
+  const outer = make("span", { className: "called" }, inner);
+  if (moving)
+    requestAnimationFrame(() => {
+      const over = inner.scrollWidth - outer.clientWidth;
+      if (over <= 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      inner.style.setProperty("--to", `${-over}px`);
+      inner.style.setProperty("--ms", `${Math.max(1600, Math.round(((over / 42) * 1000) / 0.76))}ms`);
+      inner.className = "goes";
+    });
+  return outer;
+}
+
+/** The mini panel over a line of text, as Lumi will draw it. */
+function preview() {
+  const list = settings["mini-layout"] === "list";
+  const [size, glyph] = MINI[list ? "list" : "row"][settings["mini-size"]];
+  const rows = miniRows();
+  lit = Math.min(lit, Math.max(0, rows.length - 1));
+  const name = (one) => (settings.language === "vi" ? one.vi : one.en);
+  const count = miniCount(settings);
+  const typed = make("span", { className: "typed", textContent: `${inline.trigger}${tried}` });
+  const line = make("div", { className: "line" }, L("such a good day ", "hôm nay vui quá "), typed, make("span", { className: "caret" }));
+  const panel = make("div", { className: `mini ${list ? "list" : "row-of"}`, role: "listbox", tabIndex: 0, ariaLabel: L("Preview of the mini panel", "Xem trước mini panel"), hidden: !rows.length });
+  panel.dataset.focus = "mini";
+  panel.style.width = `${list ? size : Math.max(120, count * size + (count - 1) * 2 + 8)}px`;
+  panel.style.setProperty("--hue", HUES[settings.highlight] ?? HUES.blue);
+  panel.append(make("div", { className: "of" }, ...rows.map((one, at) => {
+    const each = make("div", { className: at === lit ? "one lit" : "one", role: "option", ariaSelected: String(at === lit), ariaLabel: name(one), onclick: () => light(at) }, make("span", { className: "glyph", textContent: inTone(one, Number(settings.tone)) }), ...(list ? [swung(name(one), at === lit)] : []));
+    each.firstChild.style.fontSize = `${glyph}px`;
+    if (!list) each.style.width = each.style.height = `${size}px`;
+    return each;
+  })));
+  if (!list && settings["mini-name"] === "true" && rows.length) panel.append(make("div", { className: "foot" }, swung(name(rows[lit]), true), make("span", { textContent: "⏎" })));
+  const light = (at) => {
+    lit = (at + rows.length) % rows.length;
+    draw();
+    page.querySelector('[data-focus="mini"]')?.focus();
+  };
+  panel.addEventListener("keydown", (event) => {
+    const step = event.key === "Tab" ? (event.shiftKey ? -1 : 1) : (list ? { ArrowDown: 1, ArrowUp: -1 } : { ArrowRight: 1, ArrowLeft: -1 })[event.key];
+    // Tab goes on to the settings from the last one, as focus must.
+    if (!step || (event.key === "Tab" && !rows[lit + step])) return;
+    event.preventDefault();
+    light(lit + step);
+  });
+  const tries = make("div", { className: "tries" }, L("Try", "Thử"), ...TRIES.map((word) => {
+    const each = make("button", { type: "button", textContent: `${inline.trigger}${word}`, ariaPressed: String(word === tried), onclick: () => ((tried = word), (lit = 0), draw()) });
+    each.dataset.focus = `try:${word}`;
+    return each;
+  }));
+  // Under the word, and back from the edge where the panel is wide.
+  requestAnimationFrame(() => {
+    const room = panel.parentElement?.clientWidth ?? 0;
+    panel.style.left = `${Math.max(10, Math.min(typed.offsetLeft, room - panel.offsetWidth - 10))}px`;
+  });
+  return make("div", { className: "preview" }, line, panel, tries);
+}
+
+function miniPanel() {
+  const list = settings["mini-layout"] === "list";
+  const sizes = [["small", L("Small", "Nhỏ")], ["medium", L("Medium", "Vừa")], ["large", L("Large", "Lớn")]];
+  const counts = list ? ["4", "6"] : ["4", "6", "8"];
+  const made = section(
+    "Mini panel",
+    choice("mini-layout", L("Layout", "Kiểu"), "", ["row", L("Row", "Hàng ngang")], ["list", L("List", "Danh sách")]),
+    choice("mini-size", L("Emoji size", "Cỡ emoji"), "", ...sizes),
+    row(L("Emoji shown", "Số emoji"), "", counted(counts)),
+    ...(list ? [] : [toggle("mini-name", L("Emoji name", "Tên emoji"), L("The chosen one's, underneath.", "Tên của emoji đang chọn, ở dưới cùng."))]),
+    choice("mini-empty", L(`With only ${inline.trigger}`, `Khi chỉ gõ ${inline.trigger}`), "", ["used", L("Just used", "Vừa dùng")], ["pins", L("Pinned", "Đã ghim")], ["nothing", L("Nothing", "Không hiện")]),
+  );
+  made.querySelector("h2").after(preview());
+  return made;
+}
+
+/** The count in force lit, which in a list is six where eight is kept. */
+function counted(counts) {
+  const kept = settings["mini-count"];
+  settings["mini-count"] = String(miniCount(settings));
+  const group = radios("mini-count", L("Emoji shown", "Số emoji"), "choices", counts.map((count) => [count, count]));
+  settings["mini-count"] = kept;
+  return group;
 }
 
 // --- The page ---------------------------------------------------------------
