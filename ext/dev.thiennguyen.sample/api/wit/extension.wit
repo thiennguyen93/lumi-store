@@ -3620,9 +3620,18 @@ interface suggestions {
     /// How heavy a text is drawn.
     enum weight { regular, medium, semibold, bold }
 
-    /// How bright: `quiet` as the rest of its line, or `full`, as a row's text.
-    /// Lumi picks the colour of either, so that both read on light and dark.
-    enum ink { quiet, full }
+    /// A colour for a light panel and one for a dark panel, each `#rrggbb`.
+    /// Lumi draws the one for the panel on screen, which is near white or near
+    /// black, and goes over to the other as the theme changes. Choose each to
+    /// read on its own: the text is small.
+    record colours {
+        light: string,
+        dark: string,
+    }
+
+    /// `quiet` as the rest of its line, `full` as a row's text, both in
+    /// colours Lumi keeps readable on light and dark; or `custom`, yours.
+    variant ink { quiet, full, custom(colours) }
 
     /// How a text is drawn, in Lumi's own typeface and at its line's size.
     record text-style {
