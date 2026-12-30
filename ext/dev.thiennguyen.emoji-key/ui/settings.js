@@ -279,6 +279,9 @@ function swung(text, moving) {
   return outer;
 }
 
+// Lumi's mark, as it signs the panel.
+const MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.8" d="M10.59 4.81 Q12 3.4 13.41 4.81 L19.19 10.59 Q20.6 12 19.19 13.41 L13.41 19.19 Q12 20.6 10.59 19.19 L4.81 13.41 Q3.4 12 4.81 10.59 Z"/><path fill="currentColor" d="M13.0 7.2 L9.2 12.9 L11.5 12.9 L11.0 16.8 L14.8 11.1 L12.5 11.1 Z"/></svg>';
+
 /** The mini panel over a line of text, as Lumi will draw it. */
 function preview() {
   const list = settings["mini-layout"] === "list";
@@ -299,7 +302,13 @@ function preview() {
     if (!list) each.style.width = each.style.height = `${size}px`;
     return each;
   })));
-  if (!list && settings["mini-name"] === "true" && rows.length) panel.append(make("div", { className: "foot" }, swung(name(rows[lit]), true), make("span", { textContent: "⏎" })));
+  const foot = list || settings["mini-name"] === "true";
+  if (foot && rows.length) {
+    const sign = make("span", { className: "sign" });
+    sign.innerHTML = MARK;
+    if (Number.parseInt(panel.style.width, 10) >= 200) sign.append("Lumi");
+    panel.append(make("div", { className: "foot" }, swung(list ? "Emoji Key" : name(rows[lit]), !list), make("span", { className: "key", textContent: "⏎" }), sign));
+  }
   const light = (at) => {
     lit = (at + rows.length) % rows.length;
     draw();
@@ -325,7 +334,7 @@ function preview() {
   const held = make("div", { className: "preview" }, line, tries, panel);
   // As tall as the settings make the mini panel when it is full, whatever is
   // tried: only a setting ever moves what is below.
-  const full = list ? count * (glyph * 1.2 + 6) : size + (settings["mini-name"] === "true" ? 28 : 0);
+  const full = (list ? count * (glyph * 1.2 + 6) : size) + (foot ? 28 : 0);
   held.style.setProperty("--full", `${Math.ceil(full + 8)}px`);
   return held;
 }

@@ -3629,7 +3629,8 @@ interface suggestions {
         /// are typed. A list is as tall as its rows.
         room: u32,
         /// The line underneath: the chosen one's label for a row, your
-        /// extension's name for a list, and the key that takes it.
+        /// extension's name for a list, the key that takes it, and Lumi's
+        /// mark.
         footer: bool,
         /// Behind the chosen one, as `#rrggbb`. What it types is white on it.
         highlight: option<string>,

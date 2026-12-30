@@ -59,8 +59,8 @@ fn look(settings: &Settings) -> Look {
         }),
         // A list is as tall as it is long: `miniCount` in ui/look.js.
         room: count.clamp(4, if list { 6 } else { 8 }),
-        // A list has every name beside its emoji already.
-        footer: !list && settings.of("mini-name") != "false",
+        // Under a list it says whose it is; the names are beside the emoji.
+        footer: list || settings.of("mini-name") != "false",
         highlight: HUES.iter().find(|(name, _)| *name == hue).map(|(_, colour)| colour.to_string()),
     }
 }

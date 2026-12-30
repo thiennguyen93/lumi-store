@@ -93,8 +93,11 @@ output { width: 36px; color: var(--dim); text-align: right; font-variant-numeric
 .called > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .called > .goes { width: max-content; overflow: visible; text-overflow: clip; animation: goes var(--ms) linear 900ms infinite alternate; }
 @keyframes goes { 0%, 12% { transform: none; } 88%, 100% { transform: translateX(var(--to)); } }
-.mini .foot { display: flex; align-items: center; gap: 12px; margin-top: 3px; padding: 5px 8px 2px; border-top: 0.5px solid var(--border); color: var(--dim); font-size: 11px; }
+.mini .foot { display: flex; align-items: center; gap: 8px; margin-top: 3px; padding: 5px 8px 2px; border-top: 0.5px solid var(--border); color: var(--dim); font-size: 11px; }
 .mini .foot .called { font-size: 11px; }
+.mini .foot .key { flex: none; color: CanvasText; font-weight: 600; }
+.mini .sign { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.mini .sign svg { width: 11px; height: 11px; }
 .tries { position: absolute; top: 10px; right: 12px; display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 12px; }
 .tries button { min-height: 22px; padding: 1px 8px; font-size: 12px; }
 .tries button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-ink); }
