@@ -1,4 +1,30 @@
 {
+  "0.4.0": {
+    "notesSha256": "0dc25fc25e9b77c73dad01b086c084ea30972302fabd6e3ce57e4b5baac361d9",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Your last scan is ready when you reopen the window",
+          "items": [
+            "Lumi keeps your finished scan after it quits, so it opens where you left off.",
+            "On open, the scan updates in the background by rereading only what changed.",
+            "The weekly scan is quicker, reading only changed folders when a scan exists.",
+            "This version needs Lumi 1.107.0 or later."
+          ]
+        },
+        "vi": {
+          "headline": "Lần quét trước sẵn sàng khi bạn mở lại cửa sổ",
+          "items": [
+            "Lumi giữ lại lần quét đã xong sau khi thoát, nên mở lại đúng chỗ bạn dừng.",
+            "Khi mở, bản quét được cập nhật ngầm bằng cách chỉ đọc lại phần đã thay đổi.",
+            "Lần quét hàng tuần nhanh hơn, chỉ đọc các thư mục thay đổi khi đã có bản quét.",
+            "Phiên bản này cần Lumi 1.107.0 trở lên."
+          ]
+        }
+      }
+    }
+  },
   "0.3.0": {
     "notesSha256": "10ef97ecab56219ced1022e685a4bc6e1b1c6292b674041db3f90bfb7f67d56d",
     "summary": {
