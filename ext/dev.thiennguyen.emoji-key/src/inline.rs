@@ -30,14 +30,29 @@ const TO_START: [&str; 8] = ["😂", "❤️", "👍", "😭", "🙏", "🔥", "
 const HUES: [(&str, &str); 6] =
     [("blue", "#378add"), ("purple", "#8e5bd9"), ("pink", "#e0559a"), ("orange", "#e8820c"), ("green", "#2fa35a"), ("gray", "#85858c")];
 
+/// Every setting, read once. A run that is told a word has only a few calls to
+/// Lumi, and a setting read by itself is one of them: read one at a time, they
+/// were spent before there was one left to answer with.
+struct Settings(Value);
+
+impl Settings {
+    fn read() -> Self {
+        Self(lumi::settings())
+    }
+
+    fn of(&self, name: &str) -> &str {
+        self.0[name].as_str().unwrap_or_default()
+    }
+}
+
 /// The mini panel as the settings say.
-fn look() -> Look {
-    let list = crate::setting("mini-layout") == "list";
-    let count: u32 = crate::setting("mini-count").parse().unwrap_or(6);
-    let hue = crate::setting("highlight");
+fn look(settings: &Settings) -> Look {
+    let list = settings.of("mini-layout") == "list";
+    let count: u32 = settings.of("mini-count").parse().unwrap_or(6);
+    let hue = settings.of("highlight");
     Look {
         layout: Some(if list { Layout::List } else { Layout::Row }),
-        size: Some(match crate::setting("mini-size").as_str() {
+        size: Some(match settings.of("mini-size") {
             "small" => Size::Small,
             "large" => Size::Large,
             _ => Size::Medium,
@@ -45,7 +60,7 @@ fn look() -> Look {
         // A list is as tall as it is long: `miniCount` in ui/look.js.
         room: count.clamp(4, if list { 6 } else { 8 }),
         // A list has every name beside its emoji already.
-        footer: !list && crate::setting("mini-name") != "false",
+        footer: !list && settings.of("mini-name") != "false",
         highlight: HUES.iter().find(|(name, _)| *name == hue).map(|(_, colour)| colour.to_string()),
     }
 }
@@ -57,13 +72,14 @@ const SURELY_DRAWN: f32 = 15.0;
 pub fn answer(asked: &suggestions::Asked) -> Result<(), String> {
     let (mine, _) = crate::read()?;
     let undrawn = undrawn()?;
-    let look = look();
+    let settings = Settings::read();
+    let look = look(&settings);
     let most = look.room as usize;
-    let tone: usize = crate::setting("tone").parse().unwrap_or(0);
+    let tone: usize = settings.of("tone").parse().unwrap_or(0);
     let found = if asked.word.is_empty() {
         let used = mine.used.iter().map(|used| used.emoji.as_str());
         let pins = mine.pins.iter().map(String::as_str);
-        let usual: Vec<&str> = match crate::setting("mini-empty").as_str() {
+        let usual: Vec<&str> = match settings.of("mini-empty") {
             "nothing" => Vec::new(),
             "pins" => pins.collect(),
             _ => used.chain(pins).chain(TO_START).collect(),
@@ -77,13 +93,13 @@ pub fn answer(asked: &suggestions::Asked) -> Result<(), String> {
         find::Found { emoji, guess: false }
     } else {
         let taste = Taste {
-            chat: crate::setting("chat-words") != "false",
+            chat: settings.of("chat-words") != "false",
             used: mine.shares(crate::now()),
             undrawn: undrawn.iter().map(String::as_str).collect(),
         };
         find::find(&asked.word, &asked.raw, &taste, most)
     };
-    let vietnamese = crate::vietnamese();
+    let vietnamese = settings.of("language") == "vi";
     let rows: Vec<Row> = found
         .emoji
         .iter()
@@ -169,4 +185,18 @@ pub fn in_front() -> Result<Value, String> {
     let now = suggestions::current()?;
     let out = now.skipped.iter().any(|kept| kept.bundle_id == app.bundle_id);
     Ok(json!({ "id": app.bundle_id, "name": app.name, "out": out, "on": now.on }))
+}
+
+#[cfg(test)]
+mod tests {
+    /// The run that answers a word reads its settings in one call, never by
+    /// the helper that spends one for each. Read off the source: nothing here
+    /// can count what Lumi would.
+    #[test]
+    fn a_word_s_run_reads_its_settings_once() {
+        let source = include_str!("inline.rs");
+        let run = &source[source.find("fn look(").unwrap()..source.find("/// The panel looked at what").unwrap()];
+        assert!(!run.contains("crate::setting(") && !run.contains("crate::vietnamese("), "a call for one setting");
+        assert_eq!(run.matches("Settings::read()").count(), 1);
+    }
 }
