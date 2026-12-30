@@ -8,6 +8,7 @@
 // emoji any app would be answered with (`try`).
 
 import { call, mineOf, readSettings, saveSettings, settled } from "./bridge.js";
+import "./drawn.js";
 import { HUES } from "./look.js";
 import { ALL, find, inTone, search } from "./search.js";
 import { shortcutRow } from "./shortcut.js";

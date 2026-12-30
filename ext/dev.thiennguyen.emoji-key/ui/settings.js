@@ -3,6 +3,7 @@
 // and used is the component's (`mine`).
 
 import { call, mineOf, readSettings, saveSettings, settled } from "./bridge.js";
+import "./drawn.js";
 import { DEFAULTS, HUES, LOOKS, MINI, miniCount } from "./look.js";
 import { find, inTone, search } from "./search.js";
 import { shortcutRow } from "./shortcut.js";

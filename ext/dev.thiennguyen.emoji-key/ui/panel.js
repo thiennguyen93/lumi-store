@@ -3,6 +3,7 @@
 // over as it is put away and the next opening shows it ready.
 
 import { call, dragWindow, hideTip, mineOf, readSettings, resize, saveSettings, settled, showTip } from "./bridge.js";
+import { drawable, untoned } from "./drawn.js";
 import { HUES, SIZES } from "./look.js";
 import { ALL, KAO, MOODS, find, findAny, inTone, search, searchKaomoji } from "./search.js";
 import { useOne } from "./used.js";
@@ -46,28 +47,11 @@ const GROUPS = [
 
 // --- What can be shown ------------------------------------------------------
 
-// An emoji newer than this macOS is drawn as a box, or as its parts side by
-// side. Only the newest can be, so only those are drawn and looked at.
-const drawable = (() => {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 24;
-  const pen = canvas.getContext("2d", { willReadFrequently: true });
-  pen.font = '18px "Apple Color Emoji"';
-  pen.textBaseline = "top";
-  const one = pen.measureText("😀").width;
-  return (emoji) => {
-    if (pen.measureText(emoji).width > one * 1.4) return false;
-    pen.clearRect(0, 0, 24, 24);
-    pen.fillText(emoji, 0, 2);
-    const { data } = pen.getImageData(0, 0, 24, 24);
-    for (let at = 0; at < data.length; at += 4) if (data[at + 3] && (data[at] !== data[at + 1] || data[at + 1] !== data[at + 2])) return true;
-    return false;
-  };
-})();
+// Only the newest can be missing, so only those are drawn and looked at.
 const hidden = new Set(ALL.filter((one) => one.version >= 14 && !drawable(one.emoji)));
 const shown = (one) => !hidden.has(one);
 // Said once for the emoji beside the caret, which nothing can look at first.
-call("undrawn", { emoji: [...hidden].map((one) => one.emoji) }).catch(() => {});
+call("undrawn", { emoji: [...[...hidden].map((one) => one.emoji), ...untoned] }).catch(() => {});
 
 // --- Drawing ----------------------------------------------------------------
 

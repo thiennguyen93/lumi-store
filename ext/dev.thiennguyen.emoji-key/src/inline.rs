@@ -12,8 +12,8 @@ use serde_json::{json, Value};
 
 use crate::find::{self, Taste};
 
-/// The storage key for the emoji this macOS cannot draw, as the panel found
-/// (`shown` in ui/panel.js).
+/// The storage key for what this macOS cannot draw, as the panel found
+/// (ui/drawn.js): emoji, and the first tone of those it draws without one.
 const UNDRAWN: &str = "undrawn";
 
 /// Before anything has been used, as many as the widest mini panel holds.
@@ -68,6 +68,9 @@ fn look(settings: &Settings) -> Look {
 /// Newer than this, an emoji waits for the panel to say it can be drawn.
 const SURELY_DRAWN: f32 = 15.0;
 
+/// The first tones of the emoji that had none before Emoji 17, which wait too.
+const NEW_TONES: [&str; 6] = ["👯🏻", "👯🏻‍♂️", "👯🏻‍♀️", "🤼🏻", "🤼🏻‍♂️", "🤼🏻‍♀️"];
+
 /// Answer the word a `suggest` run was told of.
 pub fn answer(asked: &suggestions::Asked) -> Result<(), String> {
     let (mine, _) = crate::read()?;
@@ -103,20 +106,21 @@ pub fn answer(asked: &suggestions::Asked) -> Result<(), String> {
     let rows: Vec<Row> = found
         .emoji
         .iter()
-        .map(|one| Row { id: one.emoji.to_string(), insert: one.in_tone(tone).to_string(), label: if vietnamese { one.vi } else { one.en }.to_string() })
+        .map(|one| Row { id: one.emoji.to_string(), insert: one.in_drawn_tone(tone, &undrawn).to_string(), label: if vietnamese { one.vi } else { one.en }.to_string() })
         .collect();
     suggestions::answer_with(&rows, found.guess, &look)
 }
 
 fn undrawn() -> Result<Vec<String>, String> {
     let said = storage::get(UNDRAWN)?.and_then(|entry| serde_json::from_str(&entry.value).ok());
-    Ok(said.unwrap_or_else(|| find::EMOJI.iter().filter(|one| one.version > SURELY_DRAWN).map(|one| one.emoji.to_string()).collect()))
+    Ok(said.unwrap_or_else(|| find::EMOJI.iter().filter(|one| one.version > SURELY_DRAWN).map(|one| one.emoji).chain(NEW_TONES).map(str::to_string).collect()))
 }
 
 /// The panel looked at what this macOS can draw.
 pub fn keep_undrawn(emoji: &Value) -> Result<(), String> {
     let said: Vec<String> = serde_json::from_value(emoji.clone()).map_err(|err| err.to_string())?;
-    let said: Vec<&str> = said.iter().filter_map(|one| find::named(one)).map(|one| one.emoji).collect();
+    let known = |one: &String| find::named(one).map(|one| one.emoji).or_else(|| find::EMOJI.iter().find_map(|each| each.tones.first().copied().filter(|first| first == one)));
+    let said: Vec<&str> = said.iter().filter_map(known).collect();
     let kept = json!(said).to_string();
     let before = storage::get(UNDRAWN)?;
     if before.as_ref().is_some_and(|entry| entry.value == kept) {
@@ -184,6 +188,13 @@ pub fn in_front() -> Result<Value, String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_new_tones_are_first_tones_as_listed() {
+        for tone in super::NEW_TONES {
+            assert!(crate::find::EMOJI.iter().any(|one| one.tones.first() == Some(&tone)), "{tone}");
+        }
+    }
+
     /// The run that answers a word reads its settings in one call, never by
     /// the helper that spends one for each. Read off the source: nothing here
     /// can count what Lumi would.

@@ -351,6 +351,13 @@ impl Emoji {
     pub fn in_tone(&self, tone: usize) -> &'static str {
         tone.checked_sub(1).and_then(|at| self.tones.get(at)).copied().unwrap_or(self.emoji)
     }
+
+    /// The same, as it is where `undrawn` lists its first tone: this macOS
+    /// draws the emoji, and its tones as two or three pictures.
+    pub fn in_drawn_tone(&self, tone: usize, undrawn: &[String]) -> &'static str {
+        let without = self.tones.first().is_some_and(|first| undrawn.iter().any(|one| one == first));
+        self.in_tone(if without { 0 } else { tone })
+    }
 }
 
 #[cfg(test)]
@@ -462,6 +469,14 @@ mod tests {
         let thumb = named("👍").expect("listed");
         assert_eq!((thumb.in_tone(3), thumb.in_tone(0), thumb.in_tone(9)), ("👍🏽", "👍", "👍"));
         assert_eq!(named("🔥").expect("listed").in_tone(3), "🔥");
+    }
+
+    #[test]
+    fn a_tone_this_macos_cannot_draw_is_left_off() {
+        let undrawn = ["👯🏻".to_string(), "🩷".to_string()];
+        assert_eq!(named("👯").expect("listed").in_drawn_tone(5, &undrawn), "👯");
+        assert_eq!(named("👯").expect("listed").in_drawn_tone(5, &[]), "👯🏿");
+        assert_eq!(named("👍").expect("listed").in_drawn_tone(5, &undrawn), "👍🏿");
     }
 
     #[test]
