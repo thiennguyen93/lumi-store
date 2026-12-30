@@ -1,0 +1,168 @@
+{
+  "0.3.0": {
+    "notesSha256": "68740cf8aa5ee8dc51aefb6e4d186690e909afb1f990a092d4e05a6f92b34651",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Type emoji inline as you work",
+          "items": [
+            "Type a colon and a word in any app to pick emoji right beside your cursor.",
+            "Typed faces work too, so a colon and a smiley bring up the matching emoji.",
+            "A short welcome shows you what to try when you install or update.",
+            "Set the mini panel your way: row or list, size, count, names, and the colon default.",
+            "Search forgives run-together words, missing words, and small typing slips."
+          ]
+        },
+        "vi": {
+          "headline": "Gõ emoji ngay khi đang soạn thảo",
+          "items": [
+            "Gõ dấu hai chấm và một từ trong ứng dụng bất kỳ để chọn emoji ngay cạnh con trỏ.",
+            "Mặt cười gõ tay cũng hiện emoji tương ứng ngay khi bạn gõ.",
+            "Lời chào ngắn chỉ bạn cách thử khi cài đặt hoặc cập nhật.",
+            "Tùy chỉnh bảng nhỏ: hàng hay danh sách, cỡ, số lượng, tên và mặc định cho dấu hai chấm.",
+            "Tìm kiếm chấp nhận từ viết dính, thiếu từ và vài lỗi gõ nhỏ."
+          ]
+        }
+      }
+    }
+  },
+  "0.2.12": {
+    "notesSha256": "a43e716991f48a9d0a7ea1c43bb5593486726acf450009322de2ab12e8a5880a",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Clearer settings explanation",
+          "items": [
+            "Settings now explains what the rows of recently used emoji setting does."
+          ]
+        },
+        "vi": {
+          "headline": "Giải thích rõ hơn trong cài đặt",
+          "items": [
+            "Phần cài đặt giờ giải thích rõ tùy chọn số hàng emoji dùng gần đây có tác dụng gì."
+          ]
+        }
+      }
+    }
+  },
+  "0.2.11": {
+    "notesSha256": "9a73c83c739e294f72dab91cae14928f8ed58831df86e3384a082e621746a790",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Pin emoji straight from the panel",
+          "items": [
+            "Pin or unpin emoji right in the panel with Command-P or a right-click, no longer in Settings."
+          ]
+        },
+        "vi": {
+          "headline": "Ghim emoji ngay trong bảng chọn",
+          "items": [
+            "Ghim hoặc bỏ ghim emoji ngay trong bảng bằng Command-P hoặc nhấn chuột phải, không còn trong Cài đặt."
+          ]
+        }
+      }
+    }
+  },
+  "0.2.10": {
+    "notesSha256": "187d087a9b6d7de41923f62b92769ee56596545d9c451d89321a459eebc98176",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "The emoji you just used comes first",
+          "items": [
+            "The emoji you used last now comes up first, so pressing return sends it again.",
+            "A recently used list replaces frequently used for both emoji and kaomoji.",
+            "What you use most still appears sooner in search results."
+          ]
+        },
+        "vi": {
+          "headline": "Emoji bạn vừa dùng hiện lên đầu tiên",
+          "items": [
+            "Emoji bạn dùng gần nhất hiện lên đầu, nhấn Return để gửi lại ngay.",
+            "Danh sách dùng gần đây thay cho dùng thường xuyên, cho cả emoji và kaomoji.",
+            "Những emoji bạn dùng nhiều vẫn hiện sớm hơn khi tìm kiếm."
+          ]
+        }
+      }
+    }
+  },
+  "0.2.9": {
+    "notesSha256": "c604b494f81f9d29a77a4cb1f54b4eb0550608e26fd37132d3dbfbfd163435dc",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "A quick look at how Emoji Key works",
+          "items": [
+            "A short demo video now shows three searches and one tricky question, in Vietnamese with English subtitles."
+          ]
+        },
+        "vi": {
+          "headline": "Xem nhanh cách Emoji Key hoạt động",
+          "items": [
+            "Video giới thiệu ngắn cho thấy ba lần tìm kiếm và một câu hỏi khó, tiếng Việt kèm phụ đề tiếng Anh."
+          ]
+        }
+      }
+    }
+  },
+  "0.2.8": {
+    "notesSha256": "35273ff15c60267b252640bced629340a016519099b2dc509d67021f93ffba39",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Quick menu access and a cleaner panel start",
+          "items": [
+            "Press Command K to open the Emoji menu with About and Settings.",
+            "Use the arrow keys and Return in the menu and the right-click menu.",
+            "The panel now always opens on the emoji view, never flashing About first."
+          ]
+        },
+        "vi": {
+          "headline": "Mở nhanh trình đơn và bảng gọn gàng hơn",
+          "items": [
+            "Nhấn Command K để mở trình đơn Emoji với About và Cài đặt.",
+            "Dùng phím mũi tên và Return trong trình đơn và trình đơn chuột phải.",
+            "Bảng luôn mở ở phần emoji, không còn thoáng hiện About trước nữa."
+          ]
+        }
+      }
+    }
+  },
+  "0.2.6": {
+    "notesSha256": "08c8675511a5fd2d3b33a910cdbe94fbc3f33cf52f537738f57d20c1f6d1e2b9",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Find any emoji by typing what you mean",
+          "items": [
+            "Press Option-Command-Space, type what you mean, and the emoji lands where you type.",
+            "Search in English or Vietnamese, with or without accents: cuoi finds the laughing face.",
+            "Chat words like hihi and co len work, as do typed faces such as :) and :fire:.",
+            "Kaomoji like (^_^) and shrug get their own tab, sorted by mood and your search.",
+            "Pinned and frequently used emoji come first; pin, copy, and set skin tone as you go.",
+            "Move the panel anywhere and set its size, colors, and layout in Settings."
+          ]
+        },
+        "vi": {
+          "headline": "Tìm biểu tượng cảm xúc bằng cách gõ ý của bạn",
+          "items": [
+            "Nhấn Option-Command-Space, gõ ý của bạn, biểu tượng hiện ngay chỗ bạn đang gõ.",
+            "Tìm bằng tiếng Việt hay tiếng Anh, có dấu hay không: gõ cuoi ra mặt cười 😂.",
+            "Chữ chat như hihi hay co len đều được, các mặt gõ tay như :) và :fire: cũng vậy.",
+            "Kaomoji như (^_^) có tab riêng, sắp theo tâm trạng và theo từ bạn tìm.",
+            "Biểu tượng đã ghim và hay dùng hiện trước; ghim, sao chép, chọn tông da ngay.",
+            "Kéo bảng đến bất cứ đâu và chỉnh kích thước, màu sắc, bố cục trong Cài đặt."
+          ]
+        }
+      }
+    }
+  }
+}
