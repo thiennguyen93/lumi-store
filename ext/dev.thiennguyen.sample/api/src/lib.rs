@@ -3377,6 +3377,179 @@ pub mod time_zone {
     }
 }
 
+/// Suggestions beside the caret: the person types a character of yours and a
+/// few letters in any app, and your rows come up there to choose from. Lumi
+/// watches for the character, draws the rows and types the chosen one.
+///
+/// You are asked as `on_event("suggest", …)`. Read the word with
+/// [`asked`](suggestions::asked), and answer with [`answer`](suggestions::answer),
+/// or not at all for no rows. When a row is taken you hear its id:
+/// [`chosen`](suggestions::chosen).
+///
+/// The run is sealed: only [`answer`](suggestions::answer), `settings()` and
+/// [`storage::get`] work in it, and it has about 25 milliseconds.
+///
+/// Needs the `suggestions` capability, `events = ["suggest"]` and
+/// `[suggestions]` in the manifest, with the characters the person may pick
+/// from and how the rows are drawn, `layout = "list"` or `"row"`.
+///
+/// ```ignore
+/// fn on_event(name: String, payload: String) -> Result<(), String> {
+///     if let Some(asked) = lumi::suggestions::asked(&name, &payload) {
+///         return lumi::suggestions::answer(&rows_for(&asked.word), false);
+///     }
+///     if let Some(id) = lumi::suggestions::chosen(&name, &payload) {
+///         return keep_as_used(&id);
+///     }
+///     Ok(())
+/// }
+/// ```
+pub mod suggestions {
+    use super::lumi::ext::suggestions as wit;
+
+    /// One row: your `id` for it, what is typed (`insert`, one line of at
+    /// most 512 characters) and what it is called (`label`).
+    pub use wit::Row;
+
+    /// How the panel is drawn ([`answer_with`]): list or row, how big, how
+    /// many it has room for, the line underneath and the colour behind the
+    /// chosen one.
+    pub use wit::Look;
+
+    /// Whose panel it is, in the line underneath: a text and an icon of your
+    /// own, or Lumi's for what is `None`.
+    pub use wit::Sign;
+    /// How a [`Sign`]'s text is drawn.
+    pub use wit::{Colours, Ink, TextStyle, Weight};
+
+    /// One row under the other, or side by side.
+    pub use wit::Layout;
+
+    /// How big the rows are drawn.
+    pub use wit::Size;
+
+    /// An app you are kept out of.
+    pub use wit::App;
+
+    /// How your suggestions stand.
+    pub use wit::Standing;
+
+    /// The [`Guest::on_event`](crate::Guest::on_event) name a word arrives as.
+    pub const EVENT: &str = "suggest";
+
+    /// The name a taken row arrives as.
+    pub const CHOSEN_EVENT: &str = "suggestion-chosen";
+
+    /// A word that wants rows.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Asked {
+        /// Your character that is in force, which the person may have changed.
+        /// For what is written with it, such as a face: `:` and then `)`.
+        pub trigger: String,
+        /// The text after your character, as it stands in the app. Empty for
+        /// the character alone.
+        pub word: String,
+        /// The keys that made it, which differ when an input method is on.
+        pub raw: String,
+        /// The bundle id of the app in front.
+        pub app: Option<String>,
+    }
+
+    /// The word, when [`Guest::on_event`](crate::Guest::on_event) was called
+    /// for one.
+    pub fn asked(name: &str, payload: &str) -> Option<Asked> {
+        if name != EVENT {
+            return None;
+        }
+        let value: serde_json::Value = serde_json::from_str(payload).ok()?;
+        let text = |key: &str| value.get(key).and_then(|v| v.as_str()).map(str::to_string);
+        Some(Asked { trigger: text("trigger").unwrap_or_default(), word: text("word")?, raw: text("raw").unwrap_or_default(), app: text("app") })
+    }
+
+    /// The id of the row taken, when [`Guest::on_event`](crate::Guest::on_event)
+    /// was called because one was typed. Hear it with
+    /// `events = ["suggestion-chosen"]`.
+    pub fn chosen(name: &str, payload: &str) -> Option<String> {
+        if name != CHOSEN_EVENT {
+            return None;
+        }
+        let value: serde_json::Value = serde_json::from_str(payload).ok()?;
+        value.get("id")?.as_str().map(str::to_string)
+    }
+
+    /// Answer the word this run was told of, best first, at most 6 rows.
+    /// Once per run, and only from the `suggest` run. `guess` says nothing
+    /// matched what was typed and these are a guess at a slip: a guess never
+    /// comes before a snippet of the person's.
+    pub fn answer(rows: &[Row], guess: bool) -> Result<(), String> {
+        wit::answer(rows, guess, None)
+    }
+
+    /// [`answer`], drawn as `look` says, for an extension that lets the person
+    /// choose: at most 8 rows, and no more than it has room for.
+    pub fn answer_with(rows: &[Row], guess: bool, look: &Look) -> Result<(), String> {
+        wit::answer(rows, guess, Some(look))
+    }
+
+    /// How your suggestions stand now. Refused from the `suggest` run, as
+    /// every call below is.
+    pub fn current() -> Result<Standing, String> {
+        wit::current()
+    }
+
+    /// Turn your suggestions on or off.
+    pub fn set_enabled(on: bool) -> Result<(), String> {
+        wit::set_enabled(on)
+    }
+
+    /// Use another of the characters your manifest lists. `take_over` takes
+    /// it from the extension that has it, and works only from a press on one
+    /// of your pages.
+    pub fn set_trigger(trigger: &str, take_over: bool) -> Result<(), String> {
+        wit::set_trigger(trigger, take_over)
+    }
+
+    /// The apps you are kept out of, all of them, in place of the last list.
+    pub fn set_skipped(apps: &[App]) -> Result<(), String> {
+        wit::set_skipped(apps)
+    }
+
+    /// The app your panel is up over, for a row such as "Not in Mail" that
+    /// adds it to that list. `None` over Lumi itself or an app without a
+    /// bundle id. Only from a press on one of your pages.
+    pub fn app_in_front() -> Result<Option<App>, String> {
+        wit::app_in_front()
+    }
+
+    /// Come before Snippets when both match, or after. Only from a press on
+    /// one of your pages.
+    pub fn set_before_snippets(first: bool) -> Result<(), String> {
+        wit::set_before_snippets(first)
+    }
+
+    /// Let Lumi ask Chrome, Edge and other Chromium browsers for a page's
+    /// text, without which no rows come up in a page. It costs the browser
+    /// work on heavy pages and lasts until the browser quits: say so beside
+    /// the button. Only from a press on one of your pages.
+    pub fn allow_browsers() -> Result<(), String> {
+        wit::allow_browsers()
+    }
+
+    #[cfg(test)]
+    mod tests {
+        #[test]
+        fn reads_a_word_and_a_taken_row() {
+            let asked = super::asked("suggest", r#"{"v":1,"trigger":":","word":"tết","raw":"tets","app":"com.test.chat"}"#).expect("a word");
+            assert_eq!(asked.trigger, ":");
+            assert_eq!((asked.word.as_str(), asked.raw.as_str(), asked.app.as_deref()), ("tết", "tets", Some("com.test.chat")));
+            assert_eq!(super::asked("suggest", r#"{"v":1,"word":"","raw":"","app":null}"#).expect("alone").app, None);
+            assert!(super::asked("timer", r#"{"v":1,"word":"a"}"#).is_none());
+            assert_eq!(super::chosen("suggestion-chosen", r#"{"v":1,"id":"new-year","at":1}"#).as_deref(), Some("new-year"));
+            assert!(super::chosen("suggest", r#"{"v":1,"id":"x"}"#).is_none());
+        }
+    }
+}
+
 /// Typing through your extension: every key typed in any app passes through
 /// it while Lumi types through it, and it answers how the word changes — a
 /// way to type a language whose letters the keyboard does not have is the

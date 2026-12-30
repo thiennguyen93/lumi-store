@@ -3573,6 +3573,170 @@ interface text-input {
     set-enabled: func(on: bool) -> result<_, string>;
 }
 
+/// Suggestions beside the caret: the person types a character of yours and a
+/// few letters in any app, and rows of yours come up there to choose from.
+///
+/// Lumi watches for the character, asks you, draws the rows, and types the
+/// chosen one in place of what was typed. You are asked with
+/// `on-event("suggest", …)` as `{"v":1, "trigger", "word", "raw", "app"}`:
+/// `trigger` is the character of yours in force, `word` is the
+/// text after your character as it stands in the app, empty for the character
+/// alone; `raw` is the keys that made it, which differ when an input method is
+/// on; `app` is the bundle id of the app in front, or `null`. Answer with
+/// `answer`. Not answering is no rows.
+///
+/// A word opens at the start of a line or after a space, and holds letters,
+/// digits and `_` of any script, and the `marks` your manifest lists; anything
+/// else ends it.
+///
+/// **The run is sealed.** `answer`, `settings.read` and `storage.get` are the
+/// only calls that work from it. It has about 25 milliseconds; a run that is
+/// late, traps or refuses has no rows.
+///
+/// When a row was chosen and typed, `on-event("suggestion-chosen", …)` tells
+/// you its id as `{"v":1, "id", "at"}` (`events = ["suggestion-chosen"]`), in
+/// an ordinary run: the place to keep what is used most.
+///
+/// Snippets come first where one of theirs matches too, unless the person
+/// puts you before them. Rows marked a guess never come before a snippet.
+///
+/// Needs the `suggestions` capability, `events = ["suggest"]` and
+/// `[suggestions]` with the characters the person may pick from.
+interface suggestions {
+    /// One row.
+    record row {
+        /// Yours, told back when it is chosen. At most 256 characters.
+        id: string,
+        /// What is typed: printable text of one line, at most 512 characters.
+        insert: string,
+        /// What it is called. One line of at most 120 characters.
+        label: string,
+    }
+
+    /// How big the rows are drawn.
+    enum size { small, medium, large }
+
+    /// One row under the other, or side by side.
+    enum layout { %list, row }
+
+    /// How heavy a text is drawn.
+    enum weight { regular, medium, semibold, bold }
+
+    /// A colour for a light panel and one for a dark panel, each `#rrggbb`.
+    /// Lumi draws the one for the panel on screen, which is near white or near
+    /// black, and goes over to the other as the theme changes. Choose each to
+    /// read on its own: the text is small.
+    record colours {
+        light: string,
+        dark: string,
+    }
+
+    /// `quiet` as the rest of its line, `full` as a row's text, both in
+    /// colours Lumi keeps readable on light and dark; or `custom`, yours.
+    variant ink { quiet, full, custom(colours) }
+
+    /// How a text is drawn, in Lumi's own typeface and at its line's size.
+    record text-style {
+        weight: weight,
+        italic: bool,
+        ink: ink,
+    }
+
+    /// Whose panel it is, at the start of the line underneath. Lumi's mark and
+    /// name stand there for whatever is `none`.
+    record sign {
+        /// One line of at most 32 characters. Left out where the panel is too
+        /// narrow for it beside a label.
+        text: option<string>,
+        /// A Lucide icon's name, or an `.svg` under your `ui/`, spelled as a
+        /// menu bar item's icon is.
+        icon: option<string>,
+        /// The icon in its own colours, rather than in the line's ink.
+        coloured: bool,
+        /// How the text is drawn, Lumi's name too where `text` is `none`.
+        /// Regular, upright and quiet when it is `none`. The icon stays as it
+        /// is.
+        style: option<text-style>,
+    }
+
+    /// How the panel is drawn, for an extension that lets the person choose.
+    /// What is `none` is as it would be without a look: the manifest's
+    /// `layout`, medium for a row and small for a list, and the Mac's accent
+    /// colour.
+    record look {
+        layout: option<layout>,
+        size: option<size>,
+        /// How many rows it has room for, 1 to 8. The panel is that wide
+        /// whatever matches, so that nothing beside the caret moves as letters
+        /// are typed. A list is as tall as its rows.
+        room: u32,
+        /// The line underneath: the chosen one's label for a row, your
+        /// extension's name for a list, whose panel it is, and the key that
+        /// takes the chosen one.
+        footer: bool,
+        /// Whose panel it is. Lumi's mark and name when it is `none`.
+        sign: option<sign>,
+        /// Behind the chosen one, as `#rrggbb`. What it types is white on it.
+        highlight: option<string>,
+    }
+
+    /// Answer the word this run was told of, best first, at most 8 rows and no
+    /// more than `look` has room for: 6 without one. Once per run, and only
+    /// from the `suggest` run. `guess` says nothing matched what was typed and
+    /// these are a guess at a slip.
+    answer: func(rows: list<row>, guess: bool, look: option<look>) -> result<_, string>;
+
+    /// An app you are kept out of.
+    record app {
+        bundle-id: string,
+        name: string,
+    }
+
+    /// How your suggestions stand.
+    record standing {
+        /// Whether you are asked at all.
+        on: bool,
+        /// The character in force, one of `triggers`.
+        trigger: string,
+        /// The characters the person may pick from, as your manifest has them.
+        triggers: list<string>,
+        /// The extension that has this character already, by name: you are not
+        /// asked until the person picks another or takes it over.
+        held-by: option<string>,
+        /// Whether you come before Snippets when both match.
+        before-snippets: bool,
+        /// The apps you are kept out of.
+        skipped: list<app>,
+        /// Whether Lumi may ask Chrome, Edge and other Chromium browsers for a
+        /// page's text. Without it no rows come up in a page.
+        browsers: bool,
+    }
+
+    /// How your suggestions stand now. Refused from the `suggest` run, as
+    /// every call below is.
+    current: func() -> result<standing, string>;
+    /// Turn your suggestions on or off.
+    set-enabled: func(on: bool) -> result<_, string>;
+    /// Use another of your characters. `take-over` takes it from the
+    /// extension that has it, and works only from a press on one of your pages
+    /// (`run-ui`).
+    set-trigger: func(trigger: string, take-over: bool) -> result<_, string>;
+    /// The apps you are kept out of, all of them, in place of the last list.
+    set-skipped: func(apps: list<app>) -> result<_, string>;
+    /// The app your panel is up over, for a row such as "Not in Mail" that
+    /// adds it to that list. `none` over Lumi itself or an app without a
+    /// bundle id. Only from a press on one of your pages.
+    app-in-front: func() -> result<option<app>, string>;
+    /// Come before Snippets when both match, or after. Only from a press on
+    /// one of your pages.
+    set-before-snippets: func(first: bool) -> result<_, string>;
+    /// Let Lumi ask Chromium browsers for a page's text. It costs the browser
+    /// work on heavy pages and lasts until the browser quits, so say so beside
+    /// the button. Only from a press on one of your pages; there is no turning
+    /// it off from here, since other parts of Lumi use it too.
+    allow-browsers: func() -> result<_, string>;
+}
+
 /// Feature flags: names typed into Lumi's hidden Feature Flags screen, each
 /// with a value and on or off. Not documented for extension developers.
 /// Costs no capability.
@@ -4988,6 +5152,7 @@ world extension {
     import offer;
     import sound;
     import text-input;
+    import suggestions;
     import folders;
     import files;
     import owner;
@@ -5092,6 +5257,11 @@ world extension {
     /// until the run answers how the word changes. Its run is sealed and
     /// brief, and only `text-input.answer` and `settings.read` work from it
     /// — see `text-input`.
+    ///
+    /// `suggest` (the `suggestions` capability) asks for rows for a word typed
+    /// after your character; sealed and brief too, it may also read your
+    /// storage. `suggestion-chosen` tells you which was taken — see
+    /// `suggestions`.
     ///
     /// `front-app` (Lumi 1.61.0, the `front-app` capability) is the app in
     /// front changing: `{"v":1, "app", "name", "at"}`, its bundle id — `null`
