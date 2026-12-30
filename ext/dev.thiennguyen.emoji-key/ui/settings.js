@@ -307,7 +307,7 @@ function preview() {
     const sign = make("span", { className: "sign" });
     sign.innerHTML = MARK;
     if (Number.parseInt(panel.style.width, 10) >= 200) sign.append("Lumi");
-    panel.append(make("div", { className: "foot" }, swung(list ? "Emoji Key" : name(rows[lit]), !list), make("span", { className: "key", textContent: "⏎" }), sign));
+    panel.append(make("div", { className: "foot" }, sign, swung(list ? "Emoji Key" : name(rows[lit]), !list), make("span", { className: "key", textContent: "⏎" })));
   }
   const light = (at) => {
     lit = (at + rows.length) % rows.length;
