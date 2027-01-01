@@ -58,7 +58,7 @@
 //! [`timers`] and [`schedules`] need `timers`, [`time_zone`] needs
 //! `time-zone`, [`text_input`] needs `text-input` — and works only from the
 //! `text-input` run, the one told a key —, [`front_app`] needs
-//! `front-app`, [`microphone_use`] needs `microphone-use` — its `sites`
+//! `front-app`, [`focus_area`] needs `focus-area`, [`microphone_use`] needs `microphone-use` — its `sites`
 //! `microphone-sites` too — [`offer`] needs `offer`, [`audio_devices`]
 //! needs `audio-devices`, [`away`] needs `away`, [`grants`] needs the
 //! capability that uses the grant asked about, [`calendar`] needs `calendar`
@@ -3758,6 +3758,73 @@ pub mod front_app {
         let value: serde_json::Value = serde_json::from_str(payload).ok()?;
         let text = |field: &str| value.get(field).and_then(serde_json::Value::as_str).map(str::to_string);
         Some(App { id: text("app"), name: text("name"), at: value.get("at")?.as_u64()? })
+    }
+}
+
+/// Which of your own places the keyboard is in, inside any app — for an
+/// extension that keeps something for a part of an app rather than the whole
+/// of it.
+///
+/// Name the places with `[[focus-area]]` in your manifest, each with what
+/// tells it, and hear `events = ["focus-area"]`; needs the `focus-area`
+/// capability. You are told when the keyboard moves from one place to
+/// another, when the app in front changes — so you need this or
+/// [`front_app`], not both — and once when you start to hear it. Moving
+/// within one place tells you nothing. Lumi 1.122.0.
+pub mod focus_area {
+    /// The [`Guest::on_event`](crate::Guest::on_event) name a move arrives as.
+    pub const EVENT: &str = "focus-area";
+
+    /// Where the keyboard is.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Focus {
+        /// The bundle id of the app in front — `None` for a process that has
+        /// none.
+        pub app: Option<String>,
+        /// The name macOS shows for it.
+        pub name: Option<String>,
+        /// The place, by your manifest's name for it; `None` for anywhere
+        /// else.
+        pub area: Option<String>,
+        /// Whether the app said where the keyboard is. `false` is not
+        /// "elsewhere": it may be in one of your places, and if the app says
+        /// so later you are told again.
+        pub read: bool,
+        /// When, in milliseconds since the Unix epoch.
+        pub at: u64,
+    }
+
+    /// Where the keyboard moved, when
+    /// [`Guest::on_event`](crate::Guest::on_event) was called for it.
+    pub fn changed(name: &str, payload: &str) -> Option<Focus> {
+        if name != EVENT {
+            return None;
+        }
+        let value: serde_json::Value = serde_json::from_str(payload).ok()?;
+        let text = |field: &str| value.get(field).and_then(serde_json::Value::as_str).map(str::to_string);
+        Some(Focus {
+            app: text("app"),
+            name: text("name"),
+            area: text("area"),
+            read: value.get("read")?.as_bool()?,
+            at: value.get("at")?.as_u64()?,
+        })
+    }
+
+    #[cfg(test)]
+    mod tests {
+        #[test]
+        fn a_place_elsewhere_and_an_app_that_did_not_say_are_three_answers() {
+            let heard = |area: &str, read: bool| {
+                let payload = format!(r#"{{"v":1,"app":"dev.example.app","name":"App","area":{area},"read":{read},"at":7}}"#);
+                super::changed("focus-area", &payload).expect("heard")
+            };
+            let here = heard(r#""mine""#, true);
+            assert_eq!((here.area.as_deref(), here.read, here.at), (Some("mine"), true, 7));
+            assert_eq!(here.app.as_deref(), Some("dev.example.app"));
+            assert_ne!(heard("null", true), heard("null", false));
+            assert!(super::changed("front-app", r#"{"v":1,"app":null,"name":null,"at":7}"#).is_none());
+        }
     }
 }
 
