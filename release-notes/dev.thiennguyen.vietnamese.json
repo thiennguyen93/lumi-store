@@ -1,4 +1,30 @@
 {
+  "0.3.0": {
+    "notesSha256": "c4c67bf1d3eb2768277d99a6480218e267f202ec76089768683f81825cc5b04b",
+    "summary": {
+      "lumi_notes": 1,
+      "locales": {
+        "en": {
+          "headline": "Terminals keep their own Vietnamese choice",
+          "items": [
+            "The terminal in a code editor remembers its own setting, separate from your code.",
+            "Each app keeps its own choice, and Vietnamese returns as it was when you switch back.",
+            "Works in VS Code and in JetBrains IDEs shown in English.",
+            "Needs Lumi 1.122.0 and asks for one permission to see the app and its terminal."
+          ]
+        },
+        "vi": {
+          "headline": "Cửa sổ dòng lệnh nhớ lựa chọn tiếng Việt riêng",
+          "items": [
+            "Cửa sổ dòng lệnh trong trình soạn mã nhớ cài đặt riêng, tách khỏi phần viết mã của bạn.",
+            "Mỗi ứng dụng giữ lựa chọn riêng, và tiếng Việt trở lại như cũ khi bạn quay về.",
+            "Hoạt động trong VS Code và các IDE JetBrains hiển thị bằng tiếng Anh.",
+            "Cần Lumi 1.122.0 và xin một quyền để biết ứng dụng cùng cửa sổ dòng lệnh của nó."
+          ]
+        }
+      }
+    }
+  },
   "0.2.2": {
     "notesSha256": "66fc5f005b408d52ab2b2c910c3d2e6b76d24924c2ccc82683840f1698b8c5ec",
     "summary": {
