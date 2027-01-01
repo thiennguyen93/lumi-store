@@ -1951,8 +1951,9 @@ def check_suggestions(entry_id: str, manifest: dict):
 
 
 def check_focus_areas(entry_id: str, manifest: dict):
-    """`[[focus-area]]`, held to Lumi's `focus_area::declared`: the tables and
-    the event need each other, each place has a name and something to tell it
+    """`[[focus-area]]`, held to Lumi's `focus_area::declared`: the tables need
+    the event, which may stand alone for an extension that adds its places
+    while running; each place has a name and something to tell it
     by, and text on screen only in apps it names. Plus the floor: from Lumi
     1.122.0."""
     ext = manifest["extension"]
@@ -1962,8 +1963,6 @@ def check_focus_areas(entry_id: str, manifest: dict):
         fail(entry_id, "focus-area is a list of tables — write [[focus-area]]")
     if areas and not heard:
         fail(entry_id, '[[focus-area]] is told with the "focus-area" event — add it to events')
-    if heard and not areas:
-        fail(entry_id, '"focus-area" tells which of your places the keyboard is in — add a [[focus-area]] for each')
     if len(areas) > 16:
         fail(entry_id, f"there are {len(areas)} [[focus-area]] tables; at most 16")
     names = set()

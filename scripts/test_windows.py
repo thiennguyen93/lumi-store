@@ -286,11 +286,11 @@ class TextInput(unittest.TestCase):
             )
             return tomllib.loads(text + (f'[[focus-area]]\nname = "{name}"\n[[focus-area.match]]\n{rule}\n' if table else ""))
 
-        for fine in (said(), said('role = "AXSearchField"'), said('heading = "T"\napps = ["com.you.*", "org.them.app"]')):
+        for fine in (said(), said('role = "AXSearchField"'), said('heading = "T"\napps = ["com.you.*", "org.them.app"]'),
+                     said(table=False)):
             publish.check_focus_areas("dev.you.thing", fine)
         for bad, says in (
             (said(events=""), "add it to events"),
-            (said(table=False), "add a [[focus-area]]"),
             (said(name="Here!"), "lowercase"),
             (said(rule=""), "exactly one of"),
             (said('id = "x"\nclass = "y"'), "exactly one of"),
