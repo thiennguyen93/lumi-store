@@ -5115,6 +5115,59 @@ interface agent {
     library-search: func(library: string, query: string, most: u32, scope: library-scope) -> result<list<library-hit>, string>;
 }
 
+/// The places inside apps you are told the keyboard is in (the `focus-area`
+/// event): your manifest's `[[focus-area]]`, which always stand, and what you
+/// add to them while you run — for an app the person names, or a choice they
+/// made. What you add is kept until you change it, across restarts and your
+/// own updates, and the person sees it on your Permissions sheet.
+///
+/// Needs the `focus-area` capability and `events = ["focus-area"]`. Every call
+/// costs budget. Added to 0.3 in Lumi 1.122.0 without a new world version.
+interface focus-area {
+    /// What a rule compares, as the manifest's `[[focus-area.match]]` keys.
+    enum by {
+        id,
+        class,
+        role,
+        /// Text on screen. Only your manifest may look for it: `set` refuses
+        /// it.
+        heading,
+    }
+
+    record rule {
+        by: by,
+        value: string,
+        /// Bundle ids, or a prefix of two parts or more ending `.*`; empty
+        /// for every app.
+        apps: list<string>,
+    }
+
+    record area {
+        name: string,
+        rules: list<rule>,
+    }
+
+    record standing {
+        /// Your manifest's.
+        declared: list<area>,
+        /// What you added.
+        added: list<area>,
+    }
+
+    current: func() -> result<standing, string>;
+
+    /// Add these, all of them in place of what you added before. One named as
+    /// a place of your manifest's gives that place more ways to be told;
+    /// another is a place of its own. In force at once: you are told where the
+    /// keyboard is if that is now another place. Held to the manifest's rules
+    /// and bounds, with two more: no `heading`, and an `id` or a `class` never
+    /// matches inside a page of the web.
+    set: func(areas: list<area>) -> result<_, string>;
+
+    /// Take away everything you added.
+    reset: func() -> result<_, string>;
+}
+
 world extension {
     import selection;
     import transforms;
@@ -5153,6 +5206,7 @@ world extension {
     import sound;
     import text-input;
     import suggestions;
+    import focus-area;
     import folders;
     import files;
     import owner;
@@ -5266,6 +5320,12 @@ world extension {
     /// `front-app` (Lumi 1.61.0, the `front-app` capability) is the app in
     /// front changing: `{"v":1, "app", "name", "at"}`, its bundle id — `null`
     /// for a process without one — and the name macOS shows for it.
+    ///
+    /// `focus-area` (Lumi 1.122.0, the `focus-area` capability) is the
+    /// keyboard moving to another of the places your manifest names with
+    /// `[[focus-area]]`, or to another app: `{"v":1, "app", "name", "area",
+    /// "read", "at"}` — `area` your own name for the place, `null` anywhere
+    /// else, and `read` false when the app did not say where it is.
     ///
     /// `microphone-use` (Lumi 1.65.0, the `microphone-use` capability) is
     /// the apps using a microphone changing — the whole set each time; see
