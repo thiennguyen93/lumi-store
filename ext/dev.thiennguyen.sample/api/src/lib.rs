@@ -3771,7 +3771,39 @@ pub mod front_app {
 /// another, when the app in front changes — so you need this or
 /// [`front_app`], not both — and once when you start to hear it. Moving
 /// within one place tells you nothing. Lumi 1.122.0.
+///
+/// Your manifest's places always stand. [`set`](focus_area::set) adds to them
+/// while you run, for an app the person names or a choice they made.
 pub mod focus_area {
+    use super::lumi::ext::focus_area as wit;
+
+    /// One place: your name for it, and what tells it.
+    pub use wit::Area;
+    /// What a rule compares.
+    pub use wit::By;
+    /// One way to tell a place.
+    pub use wit::Rule;
+    /// Your manifest's places, and the ones you added.
+    pub use wit::Standing;
+
+    /// The places you are told of now.
+    pub fn current() -> Result<Standing, String> {
+        wit::current()
+    }
+
+    /// Add these places, in place of what you added before. One named as a
+    /// place of your manifest's gives that place more ways to be told. Kept
+    /// until you change it. Refused for a [`By::Heading`], which only the
+    /// manifest may look for.
+    pub fn set(areas: &[Area]) -> Result<(), String> {
+        wit::set(areas)
+    }
+
+    /// Take away every place you added, leaving your manifest's.
+    pub fn reset() -> Result<(), String> {
+        wit::reset()
+    }
+
     /// The [`Guest::on_event`](crate::Guest::on_event) name a move arrives as.
     pub const EVENT: &str = "focus-area";
 
