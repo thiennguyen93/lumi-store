@@ -187,6 +187,10 @@ CAPABILITIES = {
     # and nothing else), described by `[suggestions]` (`check_suggestions`).
     # Beside `network` or not: the review of what is listed is the guard.
     "suggestions",
+    # Lumi 1.122: the `focus-area` event (which of the places the manifest
+    # names the keyboard is in, and in which app), described by
+    # `[[focus-area]]` (`check_focus_areas`).
+    "focus-area",
 }
 # What Lumi sends through `on-event`, and the capability hearing each costs —
 # `manifest::Event::needs`, `None` for one that costs none. Checked one way
@@ -234,6 +238,8 @@ EVENTS = {
     "suggestion-chosen": "suggestions",
     # Lumi 1.60: the app in front changing.
     "front-app": "front-app",
+    # Lumi 1.122: the keyboard moving to another of the extension's places.
+    "focus-area": "focus-area",
     # Lumi 1.74: one of the extension's own sounds coming to its end or
     # being stopped.
     "sound-ended": "sound",
@@ -1136,6 +1142,7 @@ def check_manifest(entry_id: str, manifest: dict):
     # `[switches]` or by a switch's older `*-default` key.
     check_switches(entry_id, manifest)
     check_suggestions(entry_id, manifest)
+    check_focus_areas(entry_id, manifest)
     # And `manifest.rs`'s `launcher_of`: the extension's app in Applications.
     # What its `window` and `tab` name is checked once the windows and tabs
     # are (`check_launcher_targets`, below).
@@ -1941,6 +1948,54 @@ def check_suggestions(entry_id: str, manifest: dict):
         fail(entry_id, 'suggestions are asked for with the "suggest" event — add it to events')
     if (parse_triplet(rust_trim(ext.get("min-lumi-version", ext.get("min_lumi_version", "")))) or (0, 0, 0)) < (1, 121, 0):
         fail(entry_id, 'suggestions are drawn from Lumi 1.121.0 — an older Lumi refuses the manifest; set min-lumi-version to "1.121.0" or later')
+
+
+def check_focus_areas(entry_id: str, manifest: dict):
+    """`[[focus-area]]`, held to Lumi's `focus_area::declared`: the tables and
+    the event need each other, each place has a name and something to tell it
+    by, and text on screen only in apps it names. Plus the floor: from Lumi
+    1.122.0."""
+    ext = manifest["extension"]
+    areas = manifest.get("focus-area", manifest.get("focus_area", []))
+    heard = "focus-area" in ext.get("events", [])
+    if not isinstance(areas, list) or not all(isinstance(area, dict) for area in areas):
+        fail(entry_id, "focus-area is a list of tables — write [[focus-area]]")
+    if areas and not heard:
+        fail(entry_id, '[[focus-area]] is told with the "focus-area" event — add it to events')
+    if heard and not areas:
+        fail(entry_id, '"focus-area" tells which of your places the keyboard is in — add a [[focus-area]] for each')
+    if len(areas) > 16:
+        fail(entry_id, f"there are {len(areas)} [[focus-area]] tables; at most 16")
+    names = set()
+    for area in areas:
+        name = area.get("name")
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9-]{1,128}", name):
+            fail(entry_id, f'[[focus-area]] name {name!r} must be lowercase letters, digits and "-"')
+        if name in names:
+            fail(entry_id, f"two [[focus-area]] tables are named {name!r}")
+        names.add(name)
+        rules = area.get("match")
+        if not isinstance(rules, list) or not 1 <= len(rules) <= 16 or not all(isinstance(rule, dict) for rule in rules):
+            fail(entry_id, f"[[focus-area]] {name!r} needs 1 to 16 [[focus-area.match]] to tell it by")
+        for rule in rules:
+            said = [key for key in ("id", "class", "role", "heading") if key in rule]
+            if len(said) != 1:
+                fail(entry_id, f"a match of [[focus-area]] {name!r} needs exactly one of id, class, role and heading")
+            value = rule[said[0]]
+            if not isinstance(value, str) or not rust_trim(value) or len(value) > 128:
+                fail(entry_id, f"a match of [[focus-area]] {name!r} has a value that is empty or over 128 characters")
+            apps = rule.get("apps", [])
+            if not isinstance(apps, list) or len(apps) > 32:
+                fail(entry_id, f"apps of [[focus-area]] {name!r} lists at most 32 bundle ids")
+            if said == ["heading"] and not apps:
+                fail(entry_id, f"heading {value!r} of [[focus-area]] {name!r} is text on screen — say which apps it is about, with apps")
+            for app in apps:
+                if not isinstance(app, str) or len(app) > 128 or not re.fullmatch(r"[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+(\.\*)?", app):
+                    fail(entry_id, f'apps of [[focus-area]] {name!r} lists {app!r}, which is not a bundle id, nor one of two parts or more ending ".*"')
+    if "focus-area" in ext.get("capabilities", []) and (
+        parse_triplet(rust_trim(ext.get("min-lumi-version", ext.get("min_lumi_version", "")))) or (0, 0, 0)
+    ) < (1, 122, 0):
+        fail(entry_id, 'focus-area is told from Lumi 1.122.0 — an older Lumi refuses the manifest; set min-lumi-version to "1.122.0" or later')
 
 
 def check_launcher(entry_id: str, manifest: dict):

@@ -278,6 +278,32 @@ class TextInput(unittest.TestCase):
         self.assertIn("needs the text-input capability", self.refusal("", "text-input-default = false"))
         self.assertIn("is not true or false", self.refusal('"text-input"', 'text-input-default = "off"'))
 
+    def test_focus_areas_need_their_event_a_name_and_one_thing_to_be_told_by(self):
+        def said(rule='class = "x"', name="here", events='"focus-area"', floor="1.122.0", capabilities='"focus-area"', table=True):
+            text = (
+                f'[extension]\nid = "dev.you.thing"\nname = "Thing"\nversion = "1.0.0"\nauthor = "You"\n'
+                f'capabilities = [{capabilities}]\nevents = [{events}]\nmin-lumi-version = "{floor}"\n'
+            )
+            return tomllib.loads(text + (f'[[focus-area]]\nname = "{name}"\n[[focus-area.match]]\n{rule}\n' if table else ""))
+
+        for fine in (said(), said('role = "AXSearchField"'), said('heading = "T"\napps = ["com.you.*", "org.them.app"]')):
+            publish.check_focus_areas("dev.you.thing", fine)
+        for bad, says in (
+            (said(events=""), "add it to events"),
+            (said(table=False), "add a [[focus-area]]"),
+            (said(name="Here!"), "lowercase"),
+            (said(rule=""), "exactly one of"),
+            (said('id = "x"\nclass = "y"'), "exactly one of"),
+            (said('id = " "'), "empty"),
+            (said('heading = "T"'), "text on screen"),
+            (said('id = "x"\napps = ["com.*"]'), "not a bundle id"),
+            (said('id = "x"\napps = ["*"]'), "not a bundle id"),
+            (said(floor="1.121.0"), "1.122.0"),
+        ):
+            with self.assertRaises(SystemExit) as stopped:
+                publish.check_focus_areas("dev.you.thing", bad)
+            self.assertIn(says, str(stopped.exception))
+
     def test_suggestions_need_their_word_table_event_and_marks(self):
         def said(capabilities='"suggestions"', events='"suggest"', floor="1.121.0", table='triggers = ["@"]'):
             text = BASE.replace(
