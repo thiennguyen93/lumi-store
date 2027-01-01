@@ -217,6 +217,20 @@ const FRONT_AREA: &str = "front-area";
 /// version kept is read as it was, and the popover goes on listing apps.
 const AREAS: &str = "areas";
 
+/// The storage key holding where the switch stood as the keyboard went into a
+/// place, `"true"` or `"false"`, for leaving it again ([`on_arrival`]).
+const BEFORE_AREA: &str = "before-area";
+
+/// Where the switch goes as the keyboard arrives somewhere: to what is
+/// remembered there, or — out of a place, to somewhere nothing is remembered
+/// for — back to `before`, where it stood as the keyboard went in. What was
+/// switched in a terminal is the terminal's, and must not follow the person
+/// into an app they never switched in. `None` leaves the switch alone, as
+/// going from one such app to another always has.
+pub fn on_arrival(remembered: Option<bool>, out_of_place: bool, before: Option<bool>) -> Option<bool> {
+    remembered.or(before.filter(|_| out_of_place))
+}
+
 /// The place the keyboard is in, as `focus-area` last told it.
 fn front_area() -> Option<String> {
     lumi::storage::get(FRONT_AREA).ok().flatten().map(|entry| entry.value).filter(|area| !area.is_empty())
@@ -713,24 +727,30 @@ fn toggle() -> Result<(), String> {
 fn moved(focus: focus_area::Focus) -> Result<(), String> {
     let id = focus.app.unwrap_or_default();
     let app_name = focus.name.unwrap_or_default();
-    let on_there = if per_app() {
-        remembered_at(&remembered(), &stored_map(AREAS), &id, focus.area.as_deref())
+    let on = text_input::enabled()?;
+    let left = front_area();
+    let (remembered_there, on_there) = if per_app() {
+        let there = remembered_at(&remembered(), &stored_map(AREAS), &id, focus.area.as_deref());
+        let before = lumi::storage::get(BEFORE_AREA)?.and_then(|entry| entry.value.parse().ok());
+        (there.is_some(), on_arrival(there, left.is_some(), before))
     } else {
-        None
+        (false, None)
     };
-    let mut drawn = false;
-    if let Some(on) = on_there {
-        if on != text_input::enabled()? {
-            draw_item(on, &lumi::settings())?;
-            text_input::set_enabled(on)?;
-            drawn = true;
-        }
+    let drawn = on_there.is_some_and(|there| there != on);
+    if drawn {
+        draw_item(!on, &lumi::settings())?;
+        text_input::set_enabled(!on)?;
+    }
+    // From one place straight into another, in another app, it still stands
+    // where it did before the first.
+    if left.is_none() && focus.area.is_some() {
+        keep(BEFORE_AREA, if on { "true" } else { "false" })?;
     }
     let arrived = front().unwrap_or_default() != id;
     keep(FRONT_AREA, focus.area.as_deref().unwrap_or_default())?;
     keep(FRONT, &id)?;
     keep(FRONT_NAME, &app_name)?;
-    if on_there.is_some() {
+    if remembered_there {
         name_app(&id, Some(app_name))?;
     }
     if arrived || drawn {
@@ -1220,6 +1240,16 @@ mod tests {
         remember_at(&mut apps, &mut areas, grip, None, false);
         assert_eq!(remembered_at(&apps, &areas, grip, terminal), Some(false), "its terminal goes as it does");
         assert_eq!(remembered_at(&apps, &areas, code, Some("elsewhere")), Some(false), "a place not kept is the app");
+    }
+
+    /// Switched off in a terminal, Vietnamese is back in an app nothing is
+    /// remembered for; between two such apps the switch is left alone.
+    #[test]
+    fn what_was_switched_in_a_terminal_stays_in_it() {
+        assert_eq!(on_arrival(None, true, Some(true)), Some(true), "out of the terminal, to an app never switched in");
+        assert_eq!(on_arrival(Some(false), true, Some(true)), Some(false), "an app's own memory comes first");
+        assert_eq!(on_arrival(None, false, Some(true)), None, "not out of a place: as it always was");
+        assert_eq!(on_arrival(None, true, None), None, "nothing known from before");
     }
 
     /// What a version before places kept is read as it was, and a value

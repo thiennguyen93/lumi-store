@@ -4,7 +4,7 @@
 
 ### Added
 
-- The terminal inside a code editor remembers its own choice: switch Vietnamese off there and it is on again as you go back to your code. Each app keeps its own, and a terminal you have never switched in goes as its app does. Works in VS Code and in JetBrains IDEs shown in English.
+- The terminal inside a code editor remembers its own choice: switch Vietnamese off there and it is on again as you go back to your code. Each app keeps its own, a terminal you have never switched in goes as its app does, and going from it to an app you have never switched in puts Vietnamese back as it was. Works in VS Code and in JetBrains IDEs shown in English.
 
 ### Changed
 
