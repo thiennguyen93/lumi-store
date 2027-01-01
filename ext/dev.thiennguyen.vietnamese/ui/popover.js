@@ -10,6 +10,7 @@ const WORDS = {
     on: "Tiếng Việt",
     off: "English",
     remembered: "Nhớ riêng cho {app}",
+    rememberedTerminal: "Nhớ riêng cho terminal trong {app}",
     shared: "Dùng chung cho mọi ứng dụng",
     method: "Kiểu gõ",
     tone: "Dấu kiểu mới",
@@ -29,6 +30,7 @@ const WORDS = {
     on: "Vietnamese",
     off: "English",
     remembered: "Remembered for {app}",
+    rememberedTerminal: "Remembered for the terminal in {app}",
     shared: "The same in every app",
     method: "Typing method",
     tone: "Modern tones",
@@ -91,7 +93,7 @@ function draw() {
   document.getElementById("glyph").textContent = state.on ? "V" : "E";
   document.getElementById("state-name").textContent = state.on ? words.on : words.off;
   document.getElementById("remembered").textContent = state.app
-    ? words.remembered.replace("{app}", state.app)
+    ? (state.area === "terminal" ? words.rememberedTerminal : words.remembered).replace("{app}", state.app)
     : words.shared;
   const caps = document.getElementById("key");
   caps.hidden = !key;

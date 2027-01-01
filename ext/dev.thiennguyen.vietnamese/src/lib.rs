@@ -27,14 +27,15 @@
 //! word as typed.
 //!
 //! **The switch, per app.** Lumi keeps one switch (`text_input::enabled`);
-//! this extension remembers it for each app (`front-app`), in its own
+//! this extension remembers it for each app, and apart for the terminal
+//! inside one (`focus-area`), in its own
 //! storage, and moves it when the person switches app. The run that sees keys
 //! is sealed — it may read its settings and answer, nothing else — so the
 //! keys never reach that storage.
 
 use gonhanh_core::data::keys as kc;
 use gonhanh_core::engine::Engine;
-use lumi_extension_api::{self as lumi, front_app, menu, menu_bar_item, text_input, Guest, Lifecycle};
+use lumi_extension_api::{self as lumi, focus_area, menu, menu_bar_item, text_input, Guest, Lifecycle};
 
 mod welcome;
 
@@ -197,14 +198,64 @@ const FRONT_NAME: &str = "front-name";
 /// have kept.
 const APP_NAMES: &str = "app-names";
 
-/// The app last in front, as `front-app` last told it.
+/// The app last in front, as `focus-area` last told it.
 fn front() -> Option<String> {
     lumi::storage::get(FRONT).ok().flatten().map(|entry| entry.value).filter(|id| !id.is_empty())
 }
 
-/// Its name, as `front-app` last told it.
+/// Its name, as `focus-area` last told it.
 fn front_name() -> Option<String> {
     lumi::storage::get(FRONT_NAME).ok().flatten().map(|entry| entry.value).filter(|name| !name.is_empty())
+}
+
+/// The storage key holding the place inside that app the keyboard is in, by
+/// the manifest's name for it (`[[focus-area]]`), or nothing for the rest of
+/// the app.
+const FRONT_AREA: &str = "front-area";
+/// The storage key holding, per app and then per place in it, whether typing
+/// was left on there. Beside [`APPS`] rather than in it, so what an earlier
+/// version kept is read as it was, and the popover goes on listing apps.
+const AREAS: &str = "areas";
+
+/// The place the keyboard is in, as `focus-area` last told it.
+fn front_area() -> Option<String> {
+    lumi::storage::get(FRONT_AREA).ok().flatten().map(|entry| entry.value).filter(|area| !area.is_empty())
+}
+
+/// What is remembered where the keyboard is: the place's own, or the app's
+/// where the place has none — so a terminal nobody has switched in goes as
+/// its app does — or `None` where neither was ever switched.
+pub fn remembered_at(
+    apps: &serde_json::Map<String, serde_json::Value>,
+    areas: &serde_json::Map<String, serde_json::Value>,
+    app: &str,
+    area: Option<&str>,
+) -> Option<bool> {
+    area.and_then(|area| areas.get(app)?.get(area)?.as_bool())
+        .or_else(|| apps.get(app).and_then(serde_json::Value::as_bool))
+}
+
+/// Remember the switch moved to `on` where the keyboard is. In a place, only
+/// the place is: an app nothing is remembered for keeps what the switch was
+/// before, or the move would follow the person out of the place into an app
+/// with nothing to go back to.
+pub fn remember_at(
+    apps: &mut serde_json::Map<String, serde_json::Value>,
+    areas: &mut serde_json::Map<String, serde_json::Value>,
+    app: &str,
+    area: Option<&str>,
+    on: bool,
+) {
+    let Some(area) = area else {
+        apps.insert(app.to_string(), serde_json::Value::Bool(on));
+        return;
+    };
+    let kept = areas.entry(app).or_insert_with(|| serde_json::json!({}));
+    if !kept.is_object() {
+        *kept = serde_json::json!({});
+    }
+    kept[area] = serde_json::Value::Bool(on);
+    apps.entry(app).or_insert(serde_json::Value::Bool(!on));
 }
 
 /// A JSON object kept under `key`, or an empty one.
@@ -248,14 +299,17 @@ fn per_app() -> bool {
     lumi::setting("perApp").as_deref() != Some("false")
 }
 
-/// Remember the switch for the app in front.
+/// Remember the switch for where the keyboard is ([`remember_at`]).
 fn remember(on: bool) -> Result<(), String> {
     let Some(app) = front() else {
         return Ok(());
     };
-    let mut apps = remembered();
-    apps.insert(app.clone(), serde_json::Value::Bool(on));
+    let (mut apps, mut areas, area) = (remembered(), stored_map(AREAS), front_area());
+    remember_at(&mut apps, &mut areas, &app, area.as_deref(), on);
     store_map(APPS, apps)?;
+    if area.is_some() {
+        store_map(AREAS, areas)?;
+    }
     name_app(&app, front_name())
 }
 
@@ -391,7 +445,13 @@ pub fn popover_state(
 /// remembered, read now.
 fn popover_now(on: bool, settings: &serde_json::Value) -> serde_json::Value {
     let alike = alike(on, &remembered(), &stored_map(APP_NAMES), front().as_deref());
-    popover_state(on, settings, front_name().as_deref(), &alike)
+    let mut state = popover_state(on, settings, front_name().as_deref(), &alike);
+    // The page words it: "Nhớ riêng cho terminal trong Code".
+    state["area"] = match front_area() {
+        Some(area) if !state["app"].is_null() => area.into(),
+        _ => serde_json::Value::Null,
+    };
+    state
 }
 
 /// A request from the popover's page: `"state"` for what to show, `"close"`
@@ -640,6 +700,59 @@ fn toggle() -> Result<(), String> {
     draw_menu()
 }
 
+/// The keyboard moved to another app, or in or out of a terminal inside one:
+/// the switch goes to what is remembered there.
+///
+/// The switch — and its V or E — first, before anything is written down, as
+/// a press moves it ([`toggle`]): the icon is what the person watches, and
+/// the next key may already be on its way.
+///
+/// An app that does not say where the keyboard is (`read` false) is taken as
+/// a whole, which is what was remembered before there were places; it is told
+/// again if the app answers later.
+fn moved(focus: focus_area::Focus) -> Result<(), String> {
+    let id = focus.app.unwrap_or_default();
+    let app_name = focus.name.unwrap_or_default();
+    let on_there = if per_app() {
+        remembered_at(&remembered(), &stored_map(AREAS), &id, focus.area.as_deref())
+    } else {
+        None
+    };
+    let mut drawn = false;
+    if let Some(on) = on_there {
+        if on != text_input::enabled()? {
+            draw_item(on, &lumi::settings())?;
+            text_input::set_enabled(on)?;
+            drawn = true;
+        }
+    }
+    let arrived = front().unwrap_or_default() != id;
+    keep(FRONT_AREA, focus.area.as_deref().unwrap_or_default())?;
+    keep(FRONT, &id)?;
+    keep(FRONT_NAME, &app_name)?;
+    if on_there.is_some() {
+        name_app(&id, Some(app_name))?;
+    }
+    if arrived || drawn {
+        return draw_menu();
+    }
+    // In and out of a terminal with the switch as it was: only the popover
+    // says where that is, and Lumi need not build its menu again.
+    let _ = lumi::post(POPOVER, &popover_now(text_input::enabled()?, &lumi::settings()).to_string());
+    Ok(())
+}
+
+/// Keep `value` under `key`, unless it is there already.
+fn keep(key: &str, value: &str) -> Result<(), String> {
+    let kept = lumi::storage::get(key)?;
+    if kept.as_ref().is_some_and(|entry| entry.value == value) {
+        return Ok(());
+    }
+    lumi::storage::put(key, value, kept.map(|entry| entry.rev))
+        .map(|_| ())
+        .map_err(lumi::storage::PutError::into_message)
+}
+
 /// The `switchSound` setting: a sound as the person moves the switch.
 const SWITCH_SOUND: &str = "switchSound";
 
@@ -738,28 +851,8 @@ impl Guest for VietnameseTyping {
                 None => Ok(()),
             };
         }
-        if let Some(app) = front_app::changed(&name, &payload) {
-            let app_name = app.name.unwrap_or_default();
-            let id = app.id.unwrap_or_default();
-            // The switch the app is remembered at, moved — and its V or E
-            // drawn — before anything is written down, as a press moves it
-            // (`toggle`): the icon is what the person watches as they go
-            // from app to app.
-            let remembered_on = if per_app() { remembered().get(&id).and_then(serde_json::Value::as_bool) } else { None };
-            if let Some(on) = remembered_on {
-                if on != text_input::enabled()? {
-                    draw_item(on, &lumi::settings())?;
-                    text_input::set_enabled(on)?;
-                }
-            }
-            let rev = lumi::storage::get(FRONT)?.map(|entry| entry.rev);
-            lumi::storage::put(FRONT, &id, rev).map_err(lumi::storage::PutError::into_message)?;
-            let rev = lumi::storage::get(FRONT_NAME)?.map(|entry| entry.rev);
-            lumi::storage::put(FRONT_NAME, &app_name, rev).map_err(lumi::storage::PutError::into_message)?;
-            if remembered_on.is_some() {
-                name_app(&id, Some(app_name))?;
-            }
-            return draw_menu();
+        if let Some(focus) = focus_area::changed(&name, &payload) {
+            return moved(focus);
         }
         if text_input::enabled_changed(&name, &payload).is_some() {
             return draw_menu();
@@ -1104,6 +1197,42 @@ mod tests {
         assert_eq!(shared["method"], "vni");
         assert_eq!(shared["language"], "en");
         assert_eq!(popover_state(true, &serde_json::json!({}), None, &[])["app"], serde_json::Value::Null);
+    }
+
+    /// Each move as the spec's table has it: the terminal goes as its app
+    /// until it is switched in, then apart, and the app never follows it.
+    #[test]
+    fn a_terminal_is_remembered_apart_from_the_app_it_is_in() {
+        let (mut apps, mut areas) = (serde_json::Map::new(), serde_json::Map::new());
+        let (code, grip, terminal) = ("com.microsoft.VSCode", "com.jetbrains.datagrip", Some("terminal"));
+        assert_eq!(remembered_at(&apps, &areas, code, terminal), None, "nothing kept: the switch is left alone");
+        // Vietnamese was on, switched off in the terminal first.
+        remember_at(&mut apps, &mut areas, code, terminal, false);
+        assert_eq!(remembered_at(&apps, &areas, code, terminal), Some(false));
+        assert_eq!(remembered_at(&apps, &areas, code, None), Some(true), "the editor goes back to what it was");
+        // Switched in the editor, the terminal keeps its own.
+        remember_at(&mut apps, &mut areas, code, None, false);
+        remember_at(&mut apps, &mut areas, code, terminal, true);
+        assert_eq!(remembered_at(&apps, &areas, code, None), Some(false), "a kept app is not written over");
+        assert_eq!(remembered_at(&apps, &areas, code, terminal), Some(true));
+        // Another IDE is another memory.
+        assert_eq!(remembered_at(&apps, &areas, grip, terminal), None);
+        remember_at(&mut apps, &mut areas, grip, None, false);
+        assert_eq!(remembered_at(&apps, &areas, grip, terminal), Some(false), "its terminal goes as it does");
+        assert_eq!(remembered_at(&apps, &areas, code, Some("elsewhere")), Some(false), "a place not kept is the app");
+    }
+
+    /// What a version before places kept is read as it was, and a value
+    /// nobody wrote there is no memory rather than a failure.
+    #[test]
+    fn what_was_kept_before_places_still_stands() {
+        let apps = serde_json::json!({ "com.microsoft.VSCode": false }).as_object().cloned().expect("a map");
+        let none = serde_json::Map::new();
+        assert_eq!(remembered_at(&apps, &none, "com.microsoft.VSCode", Some("terminal")), Some(false));
+        let mut broken = serde_json::json!({ "com.microsoft.VSCode": "?" }).as_object().cloned().expect("a map");
+        assert_eq!(remembered_at(&apps, &broken, "com.microsoft.VSCode", Some("terminal")), Some(false));
+        remember_at(&mut apps.clone(), &mut broken, "com.microsoft.VSCode", Some("terminal"), true);
+        assert_eq!(remembered_at(&apps, &broken, "com.microsoft.VSCode", Some("terminal")), Some(true));
     }
 
     /// The per-app tile shows the other apps left as the switch is now, by

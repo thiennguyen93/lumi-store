@@ -16,7 +16,7 @@ Lumi Gõ tiếng Việt types Vietnamese on your Mac with Telex or VNI, the keys
 ## Private by design
 
 - **Works offline.** It has no network access, so nothing you type leaves your Mac.
-- **No typing history.** It keeps no keys. All it remembers is whether you switched Vietnamese on or off in each app.
+- **No typing history.** It keeps no keys. All it remembers is whether you switched Vietnamese on or off in each app, and in the terminal inside it.
 - **Only the word you are typing.** Lumi lets it change the word before the caret, and nothing else.
 - **Open source.** Every line of it can be read.
 

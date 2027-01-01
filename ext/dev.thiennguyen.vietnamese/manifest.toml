@@ -6,10 +6,10 @@
 [extension]
 id = "dev.thiennguyen.vietnamese"
 name = "Lumi Gõ tiếng Việt"
-version = "0.2.2"
+version = "0.3.0"
 description = "Vietnamese typing for your Mac, with Telex or VNI and no input method to install."
 author = "Thien Nguyen"
-summary = "Type Vietnamese in any app with Telex (tieengs → tiếng) or VNI (tie61ng → tiếng), switched on and off from Lumi's menu bar or a shortcut you choose, and remembered for each app. Every key you type passes through it to become Vietnamese, and nothing else: it holds no network access, keeps no keys, and Lumi lets it change only the word you are typing."
+summary = "Type Vietnamese in any app with Telex (tieengs → tiếng) or VNI (tie61ng → tiếng), switched on and off from Lumi's menu bar or a shortcut you choose, and remembered for each app, and separately for the terminal inside a code editor. Every key you type passes through it to become Vietnamese, and nothing else: it holds no network access, keeps no keys, and Lumi lets it change only the word you are typing."
 # The extension's own page in the store, which Lumi's About links to. It is
 # there once the extension is listed.
 homepage = "https://lumikeys.app/extensions/dev.thiennguyen.vietnamese/"
@@ -32,11 +32,15 @@ video = "https://youtu.be/qhMTPz81R3w"
 # is said above.
 # 1.112.0: `[layout] mode = "page"` below — the extension drawing its whole
 # page under Lumi's toolbar — which an older Lumi refuses.
-min-lumi-version = "1.112.0"
+# 1.122.0: `focus-area` below, which an older Lumi refuses.
+min-lumi-version = "1.122.0"
 # `text-input`: every key of the word, answered in a sealed run. The review
 # sheet says it loudest and adds a warning; Lumi refuses it beside
 # `network` or `ai`, and this extension holds neither.
-# `front-app`: which app is in front, so the switch is remembered per app.
+# `focus-area`: which app is in front, and whether the keyboard is in the
+# terminal inside it (`[[focus-area]]` below), so the switch is remembered per
+# app and apart for its terminal. It tells the app too, so `front-app` is not
+# asked for besides.
 # `menu`: one row in Lumi's menu bar menu showing whether typing is on.
 # `menu-bar-item`: an item of its own in the menu bar, V or E, showing the
 # same at a glance; its menu holds that row (Lumi 1.61.0, which the
@@ -47,7 +51,7 @@ min-lumi-version = "1.112.0"
 # `sound`: a marimba's two notes as the switch moves, played by Lumi from the
 # run the switch is pressed in — only while "Play a sound when switching" is
 # on, which starts off.
-capabilities = ["text-input", "front-app", "menu", "menu-bar-item", "preload", "sound", "launcher"]
+capabilities = ["text-input", "focus-area", "menu", "menu-bar-item", "preload", "sound", "launcher"]
 # No "Lumi Gõ tiếng Việt is playing — Stop" row in Lumi's menu: the switch's
 # sound lasts a third of a second, over before anybody could open a menu, and
 # a row that comes and goes with every press is a row that says nothing.
@@ -64,7 +68,34 @@ menu-bar-item-settings = false
 # the click opens the popover (`[[window]] popover`). The menu above stays
 # VoiceOver's, which presses the V or E rather than clicking it.
 menu-bar-item-right-click = "toggle"
-events = ["text-input", "text-input-enabled", "front-app"]
+events = ["text-input", "text-input-enabled", "focus-area"]
+
+# The terminal inside a code editor, the one part of an app the switch is
+# remembered apart for: commands are typed in English and the rest is not.
+# A terminal app of its own needs none of this — it is an app, remembered as
+# one. Every rule names its apps, since Lumi asks only those to describe
+# themselves, which costs them some work.
+[[focus-area]]
+name = "terminal"
+
+# xterm.js, which draws the terminal of VS Code and the editors made from it.
+# Measured in VS Code; the others are made from it and not measured.
+[[focus-area.match]]
+class = "xterm-helper-textarea"
+apps = [
+  "com.microsoft.VSCode",
+  "com.microsoft.VSCodeInsiders",
+  "com.vscodium",
+  "com.todesktop.230313mzl4w4u92", # Cursor
+  "com.exafunction.windsurf",
+  "com.stablyai.orca",
+]
+
+# JetBrains' IDEs say nothing of a terminal but the words on its panel, so an
+# IDE shown in another language is remembered as one app. Measured in DataGrip.
+[[focus-area.match]]
+heading = "Terminal"
+apps = ["com.jetbrains.*", "com.google.android.studio"]
 
 # Lumi Gõ tiếng Việt in Applications (Lumi 1.89.0): opening it switches the
 # typing on if it was off, and opens nothing — the V in the menu bar is the

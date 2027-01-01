@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.0] - 2027-01-01
+
+### Added
+
+- The terminal inside a code editor remembers its own choice: switch Vietnamese off there and it is on again as you go back to your code. Each app keeps its own, and a terminal you have never switched in goes as its app does. Works in VS Code and in JetBrains IDEs shown in English.
+
+### Changed
+
+- Needs Lumi 1.122.0, and asks for one permission in place of another: which app you are using and whether you are in its terminal, rather than only which app.
+
 ## [0.2.2] - 2026-12-19
 
 ### Added
